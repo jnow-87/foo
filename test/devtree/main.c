@@ -18,47 +18,61 @@
 
 /* macros */
 #define RESULT_EXT	".log"
+#define ARRAY(...)	{ __VA_ARGS__ }
+
+#define DFLT_COMP	"default"
+#define DFLT_I		1
+#define DFLT_P		0x10
+#define DFLT_IARR	{ 0, 4, 2 }
+#define DFLT_SARR	{ "f", "o", "o", " " }
+#define DFLT_PARR	{ (void*)0xdead, (void*)0xbeef, 0x0 }
+
+#define CHECK_DEV_SINGLE(_name, _compatible, _i, _p) \
+	check_dev_single( \
+		_name, \
+		_compatible, \
+		&((dev_single_payload_t){ \
+			.i = _i, \
+			.p = (void*)_p, \
+		}) \
+	)
+
+#define CHECK_DEV_ARRAY(_name, _compatible, _i, _s, _p) \
+	check_dev_array( \
+		_name, \
+		_compatible, \
+		&((dev_array_payload_t){ \
+			.i = _i, \
+			.s = _s, \
+			.p = _p, \
+		}) \
+	)
 
 
 /* types */
 typedef struct{
-	uint8_t int0,
-			int1,
-			int2;
-
-	void *base0;
-	char *str0,
-		 *str1;
-	void *base1;
-} base_dev_payload_t;
+	uint8_t i;
+	void *p;
+} dev_single_payload_t;
 
 typedef struct{
-	char *str0,
-		 *str1;
-	uint32_t int0,
-			 int1,
-			 int2;
-	void *base0;
-	uint8_t int3,
-			int4,
-			int5,
-			int6,
-			int7,
-			int8;
-} dev1_payload_t;
-
-typedef struct{
-	uint8_t int0,
-			int1;
-} dev2_payload_t;
+	uint16_t i[3];
+	char *s[4];
+	void *p[3];
+} dev_array_payload_t;
 
 
 /* local/static prototypes */
 static int checks(void);
+static int check_dev_single(char const *name, char const *compatible, dev_single_payload_t *payload);
+static int check_dev_array(char const *name, char const *compatible, dev_array_payload_t *payload);
+static int check_memory(char const *name, void *base, uint32_t size);
 
 
 /* global variables */
 errno_t errno;
+char const *errno_file;
+unsigned int errno_line;
 
 
 /* static variables */
@@ -96,62 +110,105 @@ int main(int argc, char **argv){
 }
 
 void test_log(char const *fmt, ...){
-	va_list lst;
+	va_list arr;
 
 
-	va_start(lst, fmt);
-	vdprintf(fileno(log), fmt, lst);
-	va_end(lst);
+	va_start(arr, fmt);
+	vdprintf(fileno(log), fmt, arr);
+	va_end(arr);
 }
 
 
 /* local functions */
 static int checks(void){
 	int r = 0;
-	devtree_device_t const *dev;
 
 
-	// arch updates
-	r |= TEST_INT_EQ(__dt_arch_root.num_ints, 10);
+	/* test included type */
+	r |= check_memory("flash", (void*)0x10000000, 2097152);
 
-	// base-dev attributes
-	dev = devtree_find_device_by_name(&__dt_device_root, "base-dev");
-	ASSERT_PTR_NEQ(dev, 0x0);
+	/* test type default attributes */
+	r |= CHECK_DEV_SINGLE("def-0",	DFLT_COMP,	DFLT_I,	DFLT_P);
+	r |= CHECK_DEV_SINGLE("def-1",	"def-1",	DFLT_I,	DFLT_P);
+	r |= CHECK_DEV_SINGLE("def-2",	DFLT_COMP,	2,		DFLT_P);
+	r |= CHECK_DEV_SINGLE("def-3",	DFLT_COMP,	DFLT_I,	0x20);
+	r |= CHECK_DEV_SINGLE("def-4",	"def-4",	3,		0x30);
 
-	r |= TEST_STR_EQ(dev->compatible, "comp,base");
-	r |= TEST_INT_EQ(((base_dev_payload_t*)dev->payload)->int0, 1);
-	r |= TEST_INT_EQ(((base_dev_payload_t*)dev->payload)->int1, 12);
-	r |= TEST_INT_EQ(((base_dev_payload_t*)dev->payload)->int2, 3);
-	r |= TEST_PTR_EQ(((base_dev_payload_t*)dev->payload)->base0, 0x11);
-	r |= TEST_PTR_EQ(((base_dev_payload_t*)dev->payload)->base1, 0x20);
-	r |= TEST_STR_EQ(((base_dev_payload_t*)dev->payload)->str0, "first");
-	r |= TEST_STR_EQ(((base_dev_payload_t*)dev->payload)->str1, "no longer second");
+	r |= CHECK_DEV_ARRAY("def-5",	DFLT_COMP,	ARRAY(1, 2, 3),	DFLT_SARR,					DFLT_PARR);
+	r |= CHECK_DEV_ARRAY("def-6",	DFLT_COMP,	DFLT_IARR,		ARRAY(" ", "b", "a", "r"),	DFLT_PARR);
+	r |= CHECK_DEV_ARRAY("def-7",	DFLT_COMP,	DFLT_IARR,		DFLT_SARR,					ARRAY((void*)0xbad, (void*)0xe1, (void*)0xf));
+	r |= CHECK_DEV_ARRAY("def-8",	"def-8",	ARRAY(3, 4, 5),	ARRAY("n", "o", "o", "p"),	ARRAY((void*)0x1, (void*)0x2, (void*)0x3));
 
-	// dev1 attributes
-	dev = devtree_find_device_by_name(&__dt_device_root, "dev1");
-	ASSERT_PTR_NEQ(dev, 0x0);
+	r |= CHECK_DEV_SINGLE("trailing-comma",	DFLT_COMP,	3,	DFLT_P);
 
-	r |= TEST_STR_EQ(dev->compatible, "comp,base");
-	r |= TEST_STR_EQ(((dev1_payload_t*)dev->payload)->str0, "no longer second");
-	r |= TEST_STR_EQ(((dev1_payload_t*)dev->payload)->str1, "comp,dev2");
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int0, 4);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int1, 5);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int2, 270336);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int3, 6);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int4, 22);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int5, 32);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int6, 14);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int7, 6);
-	r |= TEST_INT_EQ(((dev1_payload_t*)dev->payload)->int8, 8);
-	r |= TEST_PTR_EQ(((dev1_payload_t*)dev->payload)->base0, 0x2a);
+	/* test attribute updates */
+	r |= CHECK_DEV_SINGLE("upd",			"initial",	3,	0x1);
+	r |= CHECK_DEV_SINGLE("update-consumer",	"default",	2,	0x2);
 
-	// dev2 attributes
-	dev = devtree_find_device_by_name(&__dt_device_root, "dev2");
-	ASSERT_PTR_NEQ(dev, 0x0);
+	/* test arithmetics */
+	r |= CHECK_DEV_SINGLE("donor-single",		"donation0",						42,	0xbe00);
+	r |= CHECK_DEV_SINGLE("donor-child-single",	"donation1",						1,	0xef);
+	r |= CHECK_DEV_SINGLE("arith-const-single",	"some-arith",						6,	0xbeef);
+	r |= CHECK_DEV_SINGLE("bare-ref-single",	"donation0",						42,	0xbe00);
+	r |= CHECK_DEV_SINGLE("arith-ref-single",	"pre,donation0-arith-donation1",	46,	0xef + 42 + 0x2);
 
-	r |= TEST_STR_EQ(dev->compatible, "comp,dev2");
-	r |= TEST_INT_EQ(((dev2_payload_t*)dev->payload)->int0, 4);
-	r |= TEST_INT_EQ(((dev2_payload_t*)dev->payload)->int1, 5);
+	r |= CHECK_DEV_ARRAY("donor-array",			"donation0",	ARRAY(1, 3, 4),		ARRAY("d", "o", "n", "o"),		ARRAY((void*)0x0, (void*)0xbe, (void*)0xef));
+	r |= CHECK_DEV_ARRAY("arith-const-array",	DFLT_COMP,		ARRAY(7, 9, 10),	ARRAY("foo", " ", "b", "ar") ,	ARRAY((void*)0xbe00, (void*)0xe0, (void*)0xf));
+	r |= CHECK_DEV_ARRAY("bare-ref-array",		"donation0",	ARRAY(1, 3, 4),		ARRAY("d", "o", "n", "o"),		ARRAY((void*)0x0, (void*)0xbe, (void*)0xef));
+	r |= CHECK_DEV_ARRAY("arith-ref-array",		DFLT_COMP,		ARRAY(1, 4, 2),		ARRAY("ab", "a", "b", "c"),		ARRAY((void*)0xa, (void*)0xa, (void*)0xb));
 
 	return -r;
+}
+
+static int check_dev_single(char const *name, char const *compatible, dev_single_payload_t *payload){
+	int r = 0;
+	dev_single_payload_t const *pl;
+
+
+	TEST_LOG("test: dev=\"%s\"\n", name);
+	pl = devtree_find_payload(compatible, name);
+	ASSERT_PTR_NEQ(pl, 0x0);
+
+	r |= TEST_INT_EQ(pl->i, payload->i);
+	r |= TEST_PTR_EQ(pl->p, payload->p);
+
+	return r;
+}
+
+static int check_dev_array(char const *name, char const *compatible, dev_array_payload_t *payload){
+	int r = 0;
+	dev_array_payload_t const *pl;
+
+
+	TEST_LOG("test: dev=\"%s\"\n", name);
+	pl = devtree_find_payload(compatible, name);
+	ASSERT_PTR_NEQ(pl, 0x0);
+
+	r |= TEST_INT_EQ(pl->i[0], payload->i[0]);
+	r |= TEST_INT_EQ(pl->i[1], payload->i[1]);
+	r |= TEST_INT_EQ(pl->i[2], payload->i[2]);
+	r |= TEST_STR_EQ(pl->s[0], payload->s[0]);
+	r |= TEST_STR_EQ(pl->s[1], payload->s[1]);
+	r |= TEST_STR_EQ(pl->s[2], payload->s[2]);
+	r |= TEST_STR_EQ(pl->s[3], payload->s[3]);
+	r |= TEST_PTR_EQ(pl->p[0], payload->p[0]);
+	r |= TEST_PTR_EQ(pl->p[1], payload->p[1]);
+	r |= TEST_PTR_EQ(pl->p[2], payload->p[2]);
+
+	return r;
+}
+
+static int check_memory(char const *name, void *base, uint32_t size){
+	int r = 0;
+	devtree_memory_payload_t const *pl;
+
+
+	TEST_LOG("test: memory=\"%s\"\n", name);
+	pl = devtree_find_payload("memory", name);
+	ASSERT_PTR_NEQ(pl, 0x0);
+
+	r |= TEST_PTR_EQ(pl->base, base);
+	r |= TEST_INT_EQ(pl->size, size);
+
+	return r;
 }

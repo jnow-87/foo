@@ -126,7 +126,7 @@ typedef struct{
 /* local/static prototypes */
 // clock sources
 static void pll_powerup(uint32_t pll_base, pll_power_t en);
-static void pll_init(uint32_t pll_base, rp2040_pll_cfg_t *cfg);
+static void pll_init(uint32_t pll_base, rp2040_pll_cfg_t const *cfg);
 static void xosc_init(uint8_t startup_delay_ms, uint32_t ref_clk_khz);
 static void xosc_delay(uint32_t f_ref, uint32_t f_delay, uint8_t cycles);
 static void rosc_init(bool en);
@@ -227,7 +227,7 @@ static void pll_powerup(uint32_t pll_base, pll_power_t en){
 	PLLPWR(pll_base) = (~en & (PLL_PWR_MAIN | PLL_PWR_VCO | PLL_PWR_POSTDIV)) | (0x1 << PLLPWR_DSMPD);
 }
 
-static void pll_init(uint32_t pll_base, rp2040_pll_cfg_t *cfg){
+static void pll_init(uint32_t pll_base, rp2040_pll_cfg_t const *cfg){
 	pll_powerup(pll_base, PLL_PWR_NONE);
 
 	PLLCS(pll_base) = (0x0 << PLLCS_BYPASS) | ((cfg->ref_div & 0x3f) << PLLCS_REFDIV);
