@@ -38,6 +38,7 @@ static struct{
 		   kvfree_called;
 
 	int alloc_fail_reason;
+	bool in_kvalloc;
 } stats;
 
 
@@ -163,9 +164,12 @@ static int kmatch(void *key0, void *key1){
 
 static int kvalloc(void **key, void **val){
 	stats.kvalloc_called++;
+	stats.in_kvalloc = true;
 
 	*key = strdup(*key);
 	*val = *key;
+
+	stats.in_kvalloc = false;
 
 	return (*key != 0x0) ? 0 : -1;
 }
@@ -181,9 +185,9 @@ static bool alloc_fail(size_t n, size_t size){
 	stats.alloc_fail_reason = alloc_fail_reason;
 
 	switch(alloc_fail_reason){
-	case FAIL_TABLE:		return (size >= sizeof(map_entry_t) + 1);
-	case FAIL_TABLE_ENTRY:	return (size == sizeof(map_entry_t));
-	case FAIL_KEY_VALUE:	return (size < sizeof(map_entry_t));	// assuming small test strings
+	case FAIL_TABLE:		return (n != 1);	// table is allocated using calloc with n equal to the map capacity
+	case FAIL_TABLE_ENTRY:	return (n == 1);	// table entries are allocated after the table using malloc, i.e. n = 1
+	case FAIL_KEY_VALUE:	return stats.in_kvalloc;
 	case FAIL_DISABLED:		return -1;
 	default:				return 0;
 	}
