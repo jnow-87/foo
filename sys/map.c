@@ -21,7 +21,7 @@
 
 /* types */
 typedef struct{
-	void *key;
+	void const *key;
 	void *value;
 } map_entry_t;
 
@@ -29,7 +29,7 @@ typedef struct{
 /* local/static prototypes */
 static int add(map_t *map, map_entry_t *e);
 static int rehash(map_t *map);
-static map_entry_t *lookup(map_t *map, void *key, size_t *table_idx);
+static map_entry_t *lookup(map_t *map, void const *key, size_t *table_idx);
 static void cleanup(map_t *map, bool free_payload);
 
 
@@ -39,7 +39,7 @@ void map_reset(map_t *map){
 	*map = MAP_INITIALISER(map->hash, map->kmatch, map->kvalloc, map->kvfree);
 }
 
-void *map_add(map_t *map, void *key, void *value){
+void *map_add(map_t *map, void const *key, void *value){
 	void *v;
 	map_entry_t e;
 
@@ -67,13 +67,13 @@ void *map_add(map_t *map, void *key, void *value){
 
 
 err_1:
-	map->kvfree(e.key, e.value);
+	map->kvfree((void*)e.key, e.value);
 
 err_0:
 	return 0x0;
 }
 
-void map_rm(map_t *map, void *key){
+void map_rm(map_t *map, void const *key){
 	size_t i;
 	map_entry_t *e;
 
@@ -81,13 +81,13 @@ void map_rm(map_t *map, void *key){
 	e = lookup(map, key, &i);
 
 	if(e != 0x0){
-		map->kvfree(e->key, e->value);
+		map->kvfree((void*)e->key, e->value);
 		vector_rm(map->table[i], vector_index(map->table[i], e));
 		map->size--;
 	}
 }
 
-void *map_lookup(map_t *map, void *key){
+void *map_lookup(map_t *map, void const *key){
 	map_entry_t *e = lookup(map, key, &(size_t){});
 
 
@@ -187,7 +187,7 @@ err_0:
 	return -1;
 }
 
-static map_entry_t *lookup(map_t *map, void *key, size_t *table_idx){
+static map_entry_t *lookup(map_t *map, void const *key, size_t *table_idx){
 	size_t i;
 	map_entry_t *e;
 
@@ -218,7 +218,7 @@ static void cleanup(map_t *map, bool free_payload){
 		if(map->table[i] != 0x0){
 			if(free_payload){
 				vector_for_each(map->table[i], e)
-					map->kvfree(e->key, e->value);
+					map->kvfree((void*)e->key, e->value);
 			}
 
 			vector_reset(map->table[i]);
