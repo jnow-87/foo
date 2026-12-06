@@ -65,7 +65,13 @@ TEST(map_cycle){
 	ASSERT_PTR_NEQ((s = map_lookup(&map, "ab")), 0x0); r |= TEST_STR_EQ(s, "ab");
 	ASSERT_PTR_NEQ((s = map_lookup(&map, "ba")), 0x0); r |= TEST_STR_EQ(s, "ba");
 
-	map_free(&map);
+	// remove an element
+	map_rm(&map, "ab");
+	r |= TEST_INT_EQ(map.size, 1);
+	r |= TEST_PTR_EQ(map_lookup(&map, "ab"), 0x0);
+	r |= TEST_PTR_NEQ(map_lookup(&map, "ba"), 0x0);
+
+	map_reset(&map);
 
 	r |= TEST_PTR_EQ(map.table, 0x0);
 
