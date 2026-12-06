@@ -192,6 +192,9 @@ static map_entry_t *lookup(map_t *map, void *key, size_t *table_idx){
 	map_entry_t *e;
 
 
+	if(map->capacity == 0)
+		return 0x0;
+
 	i = HASH(map, key);
 
 	if(map->table[i] == 0x0)
