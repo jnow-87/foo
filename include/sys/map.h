@@ -12,6 +12,7 @@
 
 
 #include <sys/types.h>
+#include <sys/vector.h>
 
 
 /* macros */
@@ -26,20 +27,13 @@
 }
 
 
+
 /* types */
-typedef struct map_entry_t{
-	struct map_entry_t *prev,
-					   *next;
-
-	void *key,
-		 *value;
-} map_entry_t;
-
 typedef struct{
 	size_t capacity,
 		   size;
 
-	map_entry_t **table;
+	vector_t **table;
 
 	size_t (*hash)(void *key);
 	int (*kmatch)(void *key0, void *key1);

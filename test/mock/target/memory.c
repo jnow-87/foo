@@ -13,9 +13,14 @@
 
 /* prototypes */
 void *__malloc(size_t size);
+void *__calloc(size_t n, size_t size);
 
 
 /* global functions */
 void *malloc(size_t size){
 	return MEMMOCK_ALLOC_FAIL(1, size) ? 0x0 : __malloc(size);
+}
+
+void *calloc(size_t n, size_t size){
+	return MEMMOCK_ALLOC_FAIL(n, size) ? 0x0 : __calloc(n, size);
 }
