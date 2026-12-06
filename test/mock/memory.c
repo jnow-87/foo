@@ -22,11 +22,10 @@ ssize_t memmock_alloc_fail_in = -1;
 /** \brief	control [cm]alloc failures
  * 			if set, evaluated with each call to [cm]alloc
  * 			return values are treated as
- * 				0: [cm]alloc return 0x0
- * 				-1: mock disabled, sames as being set to 0x0
- * 				>0: [cm]alloc called unchanged
+ * 				true: [cm]alloc fails, returning 0x0
+ * 				false: [cm]alloc called unchanged
  */
-int (*memmock_alloc_fail_callback)(size_t n, size_t size) = 0x0;
+bool (*memmock_alloc_fail_callback)(size_t n, size_t size) = 0x0;
 
 
 /* global functions */
