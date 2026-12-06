@@ -11,6 +11,7 @@
 #include <sys/limits.h>
 #include <sys/map.h>
 #include <sys/string.h>
+#include <sys/types.h>
 #include <test/memory.h>
 #include <test/test.h>
 
@@ -110,6 +111,55 @@ TEST(map_rehash){
 
 	// ensure rehash does not reallocate any keys
 	r |= TEST_INT_EQ(stats.kvalloc_called, map.size);
+
+	map_reset(&map);
+
+	return -r;
+}
+
+TEST(map_iter){
+	int r = 0;
+	bool multiple_table_idx = false,
+		 multiple_vector_idx = false;
+	size_t seen = 0;
+	map_t map = MAP_INITIALISER(map_hash_str, map_kmatch_str, kvalloc, kvfree);
+	size_t first_table_idx,
+		   first_vector_idx;
+	char const *s;
+
+
+	/* ensure empty maps can be iterated safely */
+	map_for_each(&map, s){
+		ASSERT_INT_NEQ(1, 1);
+	}
+
+	/* ensure all elements of a map are iterated */
+	r |= TEST_PTR_NEQ(map_add(&map, "c", ""), 0x0);
+
+	// entries that shall map to the same hash, assuming a capacity of 11
+	r |= TEST_PTR_NEQ(map_add(&map, "a", ""), 0x0);
+	r |= TEST_PTR_NEQ(map_add(&map, "l", ""), 0x0);
+	r |= TEST_PTR_NEQ(map_add(&map, "w", ""), 0x0);
+
+	// entries that shall map to the same hash, assuming a capacity of 11
+	r |= TEST_PTR_NEQ(map_add(&map, "b", ""), 0x0);
+	r |= TEST_PTR_NEQ(map_add(&map, "m", ""), 0x0);
+
+	map_for_each(&map, s){
+		first_table_idx = _it.table_idx;
+		first_vector_idx = _it.vector_idx;
+	}
+
+	map_for_each(&map, s){
+		if(_it.table_idx != first_table_idx)	multiple_table_idx = true;
+		if(_it.vector_idx != first_vector_idx)	multiple_vector_idx = true;
+
+		seen++;
+	}
+
+	r |= TEST_INT_EQ(multiple_table_idx, true);		// ensure at least two map table entries where used
+	r |= TEST_INT_EQ(multiple_vector_idx, true);	// ensure at least two entries are mapped to the same table entry
+	r |= TEST_INT_EQ(seen, 6);
 
 	map_reset(&map);
 
