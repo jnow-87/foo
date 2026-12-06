@@ -19,7 +19,7 @@ linker_scripts := \
 	$(build_tree)/scripts/linker/app.i.lds
 
 # utest
-utest-y := main.utest.o mock/ sys/ unit/ lib/
+utest-y := main.utest.o mock/ sys/ unit/ lib/ scripts/devtree/
 uttest-y := main.utest.o mock/ unit/
 
 # target flags
