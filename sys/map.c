@@ -29,6 +29,7 @@ typedef struct{
 /* local/static prototypes */
 static int add(map_t *map, map_entry_t *e);
 static int rehash(map_t *map);
+static map_entry_t *lookup(map_t *map, void *key, size_t *table_idx);
 static void cleanup(map_t *map, bool free_payload);
 
 
@@ -72,20 +73,25 @@ err_0:
 	return 0x0;
 }
 
-void *map_lookup(map_t *map, void *key){
-	size_t i = HASH(map, key);
+void map_rm(map_t *map, void *key){
+	size_t i;
 	map_entry_t *e;
 
 
-	if(map->table[i] == 0x0)
-		return 0x0;
+	e = lookup(map, key, &i);
 
-	vector_for_each(map->table[i], e){
-		if(map->kmatch(key, e->key) == 0)
-			return e->value;
+	if(e != 0x0){
+		map->kvfree(e->key, e->value);
+		vector_rm(map->table[i], vector_index(map->table[i], e));
+		map->size--;
 	}
+}
 
-	return 0x0;
+void *map_lookup(map_t *map, void *key){
+	map_entry_t *e = lookup(map, key, &(size_t){});
+
+
+	return (e != 0x0) ? e->value : 0x0;
 }
 
 void *map_iter(map_t *map, map_iter_t *iter){
@@ -101,7 +107,7 @@ void *map_iter(map_t *map, map_iter_t *iter){
 	if(v != 0x0 && iter->vector_idx < v->size){
 		iter->vector_idx++;
 
-		return (void*)((map_entry_t*)vector_get(v, iter->vector_idx - 1))->value;
+		return ((map_entry_t*)vector_get(v, iter->vector_idx - 1))->value;
 	}
 
 	/* search next valid table entry */
@@ -181,6 +187,26 @@ err_0:
 	return -1;
 }
 
+static map_entry_t *lookup(map_t *map, void *key, size_t *table_idx){
+	size_t i;
+	map_entry_t *e;
+
+
+	i = HASH(map, key);
+
+	if(map->table[i] == 0x0)
+		return 0x0;
+
+	*table_idx = i;
+
+	vector_for_each(map->table[i], e){
+		if(map->kmatch(key, e->key) == 0)
+			return e;
+	}
+
+	return 0x0;
+}
+
 static void cleanup(map_t *map, bool free_payload){
 	map_entry_t *e;
 
@@ -189,7 +215,7 @@ static void cleanup(map_t *map, bool free_payload){
 		if(map->table[i] != 0x0){
 			if(free_payload){
 				vector_for_each(map->table[i], e)
-					map->kvfree((void*)e->key, (void*)e->value);
+					map->kvfree(e->key, e->value);
 			}
 
 			vector_reset(map->table[i]);

@@ -13,12 +13,8 @@
 #include <test/memory.h>
 
 
-/* macros */
-#define INIT_EL() \
-	el0.prev = el0.next = (void*)0x1; \
-	el1.prev = el1.next = (void*)0x1; \
-	el2.prev = el2.next = (void*)0x1; \
-	el3.prev = el3.next = (void*)0x1; \
+/* local/static prototypes */
+static int init(vector_t *v);
 
 
 /* local functions */
@@ -159,13 +155,7 @@ TEST(vector_rm){
 	vector_t v;
 
 
-	r |= vector_init(&v, sizeof(int), 20);
-
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 10 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 20 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 30 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 40 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 50 }), 0);
+	r |= init(&v);
 
 	vector_rm(&v, 0);
 	r |= TEST_INT_EQ(v.capacity, 20);
@@ -200,19 +190,29 @@ TEST(vector_get){
 	vector_t v;
 
 
-	r |= TEST_INT_EQ(vector_init(&v, sizeof(int), 20), 0);
-
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 10 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 20 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 30 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 40 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 50 }), 0);
+	r |= init(&v);
 
 	r |= TEST_INT_EQ(*((int*)vector_get(&v, 0)), 10);
 	r |= TEST_INT_EQ(*((int*)vector_get(&v, 2)), 30);
 	r |= TEST_INT_EQ(*((int*)vector_get(&v, 4)), 50);
 
 	r |= TEST_PTR_EQ(vector_get(&v, 5), 0x0);
+
+	vector_reset(&v);
+
+	return -r;
+}
+
+TEST(vector_index){
+	int r = 0;
+	vector_t v;
+
+
+	r |= init(&v);
+	r |= TEST_INT_NEQ(v.size, 0);
+
+	for(size_t i=0; i<v.size; i++)
+		r |= TEST_INT_EQ(vector_index(&v, vector_get(&v, i)), i);
 
 	vector_reset(&v);
 
@@ -226,13 +226,7 @@ TEST(vector_foreach){
 	vector_t v;
 
 
-	r |= vector_init(&v, sizeof(int), 20);
-
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 10 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 20 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 30 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 40 }), 0);
-	r |= TEST_INT_EQ(vector_add(&v, &(int){ 50 }), 0);
+	r |= init(&v);
 
 	x = 10;
 
@@ -242,6 +236,21 @@ TEST(vector_foreach){
 	}
 
 	vector_reset(&v);
+
+	return -r;
+}
+
+static int init(vector_t *v){
+	int r = 0;
+
+
+	r |= TEST_INT_EQ(vector_init(v, sizeof(int), 20), 0);
+
+	r |= TEST_INT_EQ(vector_add(v, &(int){ 10 }), 0);
+	r |= TEST_INT_EQ(vector_add(v, &(int){ 20 }), 0);
+	r |= TEST_INT_EQ(vector_add(v, &(int){ 30 }), 0);
+	r |= TEST_INT_EQ(vector_add(v, &(int){ 40 }), 0);
+	r |= TEST_INT_EQ(vector_add(v, &(int){ 50 }), 0);
 
 	return -r;
 }
