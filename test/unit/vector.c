@@ -75,12 +75,17 @@ TEST(vector_reset){
 	vector_t v;
 
 
-	r |= TEST_INT_EQ(vector_init(&v, sizeof(int), 20), 0);
+	r |= init(&v);
 	vector_reset(&v);
 
+	r |= TEST_PTR_EQ(v.buf, 0x0);
 	r |= TEST_INT_EQ(v.capacity, 0);
 	r |= TEST_INT_EQ(v.size, 0);
 	r |= TEST_INT_EQ(v.dt_size, sizeof(int));
+
+	// ensure reset vectors can be used normally
+	r |= TEST_INT_EQ(vector_add(&v, &(int){ 10 }), 0);
+	vector_reset(&v);
 
 	return -r;
 }

@@ -28,9 +28,7 @@ int vector_init(vector_t *v, size_t dt_size, size_t capa){
 
 void vector_reset(vector_t *v){
 	sys_free(v->buf);
-
-	v->capacity = 0;
-	v->size = 0;
+	*v = VECTOR_INITIALISER(v->dt_size);
 }
 
 int vector_dup(vector_t *dest, vector_t *src){
