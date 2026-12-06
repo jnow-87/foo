@@ -58,5 +58,10 @@ void *map_lookup(map_t *map, void const *key);
 
 void *map_iter(map_t *map, map_iter_t *iter);
 
+size_t map_hash_str(void const *key);
+int map_kmatch_str(void const *key0, void const *key1);
+
+int map_alloc_dup(void **src, size_t n);
+
 
 #endif // MAP_H
