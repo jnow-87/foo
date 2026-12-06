@@ -10,6 +10,7 @@
 #include <sys/map.h>
 #include <sys/math.h>
 #include <sys/memory.h>
+#include <sys/string.h>
 #include <sys/types.h>
 #include <sys/vector.h>
 
@@ -122,6 +123,35 @@ void *map_iter(map_t *map, map_iter_t *iter){
 	}
 
 	return 0x0;
+}
+
+size_t map_hash_str(void const *key){
+	size_t h = 0;
+
+
+	for(char const *s=key; *s!=0; s++)
+		h += *s;
+
+	return h;
+}
+
+int map_kmatch_str(void const *key0, void const *key1){
+	return strcmp(key0, key1);
+}
+
+int map_alloc_dup(void **src, size_t n){
+	void *x;
+
+
+	x = sys_malloc(n);
+
+	if(x == 0x0)
+		return -1;
+
+	memcpy(x, *src, n);
+	*src = x;
+
+	return 0;
 }
 
 

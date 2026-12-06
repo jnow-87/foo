@@ -17,9 +17,6 @@
 
 
 /* local/static prototypes */
-static size_t hash(void const *key);
-
-static int kmatch(void const *key0, void const *key1);
 static int kvalloc(void const **key, void **val);
 static void kvfree(void *key, void *val);
 
@@ -46,7 +43,7 @@ static struct{
 /* local functions */
 TEST(map_cycle){
 	int r = 0;
-	map_t map = MAP_INITIALISER(hash, kmatch, kvalloc, kvfree);
+	map_t map = MAP_INITIALISER(map_hash_str, map_kmatch_str, kvalloc, kvfree);
 	char *s;
 
 
@@ -86,7 +83,7 @@ TEST(map_cycle){
 
 TEST(map_rehash){
 	int r = 0;
-	map_t map = MAP_INITIALISER(hash, kmatch, kvalloc, kvfree);
+	map_t map = MAP_INITIALISER(map_hash_str, map_kmatch_str, kvalloc, kvfree);
 	char text[] = "a";
 	char *s;
 	size_t capa;
@@ -177,7 +174,7 @@ TEST(map_iter){
 
 TEST(map_out_of_memory){
 	int r = 0;
-	map_t map = MAP_INITIALISER(hash, kmatch, kvalloc, kvfree);
+	map_t map = MAP_INITIALISER(map_hash_str, map_kmatch_str, kvalloc, kvfree);
 
 
 	memset(&stats, 0, sizeof(stats));
@@ -205,20 +202,6 @@ TEST(map_out_of_memory){
 	r |= TEST_INT_EQ(map.size, 0);
 
 	return -r;
-}
-
-static size_t hash(void const *key){
-	size_t v = 0;
-
-
-	for(char const *s=key; *s!=0; s++)
-		v += *s;
-
-	return v;
-}
-
-static int kmatch(void const *key0, void const *key1){
-	return strcmp(key0, key1);
 }
 
 static int kvalloc(void const **key, void **val){
