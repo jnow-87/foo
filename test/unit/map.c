@@ -65,6 +65,8 @@ TEST(map_cycle){
 
 	map_free(&map);
 
+	r |= TEST_PTR_EQ(map.table, 0x0);
+
 	r |= TEST_INT_EQ(stats.kvalloc_called, 2);
 	r |= TEST_INT_EQ(stats.kvfree_called, 2);
 
