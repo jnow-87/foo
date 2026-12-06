@@ -39,12 +39,6 @@
 .extern avr_int_warm_reset_hdlr
 
 
-/* data */
-.section .bss
-
-zero: .byte 1
-
-
 /* interrupt vectors */
 .section .reset
 
