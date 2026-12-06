@@ -22,7 +22,7 @@ static int kmatch(void *key0, void *key1);
 static int kvalloc(void **key, void **val);
 static void kvfree(void *key, void *val);
 
-static int alloc_mock(size_t n, size_t size);
+static bool alloc_fail(size_t n, size_t size);
 
 
 /* static variables */
@@ -31,13 +31,13 @@ static enum{
 	FAIL_TABLE,
 	FAIL_TABLE_ENTRY,
 	FAIL_KEY_VALUE,
-} alloc_fail = FAIL_DISABLED;
+} alloc_fail_reason = FAIL_DISABLED;
 
 static struct{
 	size_t kvalloc_called,
 		   kvfree_called;
 
-	int alloc_mock_fail;
+	int alloc_fail_reason;
 } stats;
 
 
@@ -121,26 +121,26 @@ TEST(map_out_of_memory){
 
 
 	memset(&stats, 0, sizeof(stats));
-	memmock_alloc_fail_callback = alloc_mock;
+	memmock_alloc_fail_callback = alloc_fail;
 
 	// fail table allocation
-	alloc_fail = FAIL_TABLE;
+	alloc_fail_reason = FAIL_TABLE;
 	r |= TEST_INT_EQ(map_add(&map, "f", ""), -1);
-	r |= TEST_INT_EQ(stats.alloc_mock_fail, FAIL_TABLE);
+	r |= TEST_INT_EQ(stats.alloc_fail_reason, FAIL_TABLE);
 	r |= TEST_INT_EQ(map.capacity, 0);
 	r |= TEST_INT_EQ(map.size, 0);
 
 	// fail table entry allocation
-	alloc_fail = FAIL_TABLE_ENTRY;
+	alloc_fail_reason = FAIL_TABLE_ENTRY;
 	r |= TEST_INT_EQ(map_add(&map, "f", ""), -1);
-	r |= TEST_INT_EQ(stats.alloc_mock_fail, FAIL_TABLE_ENTRY);
+	r |= TEST_INT_EQ(stats.alloc_fail_reason, FAIL_TABLE_ENTRY);
 	r |= TEST_INT_NEQ(map.capacity, 0);
 	r |= TEST_INT_EQ(map.size, 0);
 
 	// fail key-value allocation
-	alloc_fail = FAIL_KEY_VALUE;
+	alloc_fail_reason = FAIL_KEY_VALUE;
 	r |= TEST_INT_EQ(map_add(&map, "f", ""), -1);
-	r |= TEST_INT_EQ(stats.alloc_mock_fail, FAIL_KEY_VALUE);
+	r |= TEST_INT_EQ(stats.alloc_fail_reason, FAIL_KEY_VALUE);
 	r |= TEST_INT_NEQ(map.capacity, 0);
 	r |= TEST_INT_EQ(map.size, 0);
 
@@ -176,14 +176,14 @@ static void kvfree(void *key, void *val){
 	free(key);
 }
 
-static int alloc_mock(size_t n, size_t size){
+static bool alloc_fail(size_t n, size_t size){
 	size *= n;
-	stats.alloc_mock_fail = alloc_fail;
+	stats.alloc_fail_reason = alloc_fail_reason;
 
-	switch(alloc_fail){
-	case FAIL_TABLE:		return (size < sizeof(map_entry_t) + 1);
-	case FAIL_TABLE_ENTRY:	return (size != sizeof(map_entry_t));
-	case FAIL_KEY_VALUE:	return (size >= sizeof(map_entry_t));	// assuming small test strings
+	switch(alloc_fail_reason){
+	case FAIL_TABLE:		return (size >= sizeof(map_entry_t) + 1);
+	case FAIL_TABLE_ENTRY:	return (size == sizeof(map_entry_t));
+	case FAIL_KEY_VALUE:	return (size < sizeof(map_entry_t));	// assuming small test strings
 	case FAIL_DISABLED:		return -1;
 	default:				return 0;
 	}
