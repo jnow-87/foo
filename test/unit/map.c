@@ -17,10 +17,10 @@
 
 
 /* local/static prototypes */
-static size_t hash(void *key);
+static size_t hash(void const *key);
 
-static int kmatch(void *key0, void *key1);
-static int kvalloc(void **key, void **val);
+static int kmatch(void const *key0, void const *key1);
+static int kvalloc(void const **key, void **val);
 static void kvfree(void *key, void *val);
 
 static bool alloc_fail(size_t n, size_t size);
@@ -207,26 +207,26 @@ TEST(map_out_of_memory){
 	return -r;
 }
 
-static size_t hash(void *key){
+static size_t hash(void const *key){
 	size_t v = 0;
 
 
-	for(char *s=key; *s!=0; s++)
+	for(char const *s=key; *s!=0; s++)
 		v += *s;
 
 	return v;
 }
 
-static int kmatch(void *key0, void *key1){
+static int kmatch(void const *key0, void const *key1){
 	return strcmp(key0, key1);
 }
 
-static int kvalloc(void **key, void **val){
+static int kvalloc(void const **key, void **val){
 	stats.kvalloc_called++;
 	stats.in_kvalloc = true;
 
 	*key = strdup(*key);
-	*val = *key;
+	*val = (void*)*key;
 
 	stats.in_kvalloc = false;
 
