@@ -1,0 +1,20 @@
+/**
+ * Copyright (C) 2025 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+// error-string: compatible: invalid type int8, expecting string
+// error-string: a-type: invalid type definition
+typedef{
+	int8 compatible;
+} a-type;
+
+// error-string: compatible: undefined attribute
+// error-string: b-type: invalid type definition
+typedef{
+	int8 i;
+} b-type;
