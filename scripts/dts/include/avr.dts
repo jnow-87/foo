@@ -22,9 +22,9 @@
 		compatible = "avr,platform"; \
 		\
 		/* avr platform config (avr_platform_cfg_t) */ \
-		int<32> = [ sys_clk_hz ]; \
-		int<8> = [ sys_clk_prescale ]; \
-		int<8> = [ wdt_prescale ]; \
+		int32 = sys_clk_hz; \
+		int8 = sys_clk_prescale; \
+		int8 = wdt_prescale; \
 	}
 
 // avr uart
@@ -33,15 +33,12 @@
 		compatible = "avr,uart"; \
 		\
 		/* avr uart driver config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
+		addr = prr; \
+		int8 = prr_mask; \
 		\
-		reg = [ prr ]; \
-		int<8> = [ prr_mask ]; \
-		\
-		int<8> = [ \
-			rx_int, \
-			tx_int, \
-		]; \
+		int8 = rx_int; \
+		int8 = tx_int; \
 		\
 		uart_cfg_t(baudrate, nstop, parity, csize); \
 		\
@@ -55,16 +52,11 @@
 		compatible = "avr,gpio"; \
 		\
 		/* avr gpio config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
+		addr = pcicr; \
+		addr = pc_mask; \
 		\
-		reg = [ \
-			pcicr, \
-			pc_mask, \
-		]; \
-		\
-		int<8> = [ \
-			pullup_mask, \
-		]; \
+		int8 = pullup_mask; \
 		\
 		/* childs */ \
 		__VA_ARGS__ \
@@ -76,19 +68,16 @@
 		compatible = "avr,spi"; \
 		\
 		/* avr spi driver config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
+		addr = ddr; \
+		int8 miso; \
+		int8 mosi; \
+		int8 sck; \
 		\
-		reg = [ ddr ]; \
-		int<8> = [ \
-			miso, \
-			mosi, \
-			sck, \
-		]; \
+		addr = prr; \
+		int8 = prr_mask; \
 		\
-		reg = [ prr ]; \
-		int<8> = [ prr_mask ]; \
-		\
-		int<8> = [ int_num ]; \
+		int8 = int_num; \
 		\
 		spi_cfg_t(dev_mode, sample_mode, data_order, prescaler); \
 		\
@@ -102,18 +91,14 @@
 		compatible = "avr,pwm8"; \
 		\
 		/* avr pwm config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
+		addr = tifr; \
+		addr = tifr_mask; \
+		addr = prr; \
+		int8 = prr_mask; \
 		\
-		reg = [ \
-			tifr, \
-			tifr_mask, \
-		]; \
-		\
-		reg = [ prr ]; \
-		int<8> = [ prr_mask ]; \
-		\
-		reg = [ ddr ]; \
-		int<8> = [ ddr_mask ]; \
+		addr = ddr; \
+		int8 = ddr_mask; \
 	}
 
 #define avr_pwm16(name, regs, tifr, tifr_mask, prr, prr_mask, ddr, ddr_mask) \
@@ -121,31 +106,27 @@
 		compatible = "avr,pwm16"; \
 		\
 		/* avr pwm config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
+		addr = tifr; \
+		addr = tifr_mask; \
+		addr = prr; \
+		int8 = prr_mask; \
 		\
-		reg = [ \
-			tifr, \
-			tifr_mask, \
-		]; \
-		\
-		reg = [ prr ]; \
-		int<8> = [ prr_mask ]; \
-		\
-		reg = [ ddr ]; \
-		int<8> = [ ddr_mask ]; \
+		addr = ddr; \
+		int8 = ddr_mask; \
 	}
 
 // avr i2c bus
-#define avr_i2c_bus(name, regs, prr, prr_mask, clock_khz, addr, int_num, ...) \
+#define avr_i2c_bus(name, regs, prr, prr_mask, clock_khz, slave, int_num, ...) \
 	i2c ##name = { \
 		compatible = "avr,i2c"; \
 		\
 		/* avr i2c driver config (dt_data_t) */ \
-		baseaddr = regs; \
-		reg = [ prr ]; \
-		int<8> = [ prr_mask ]; \
+		addr = regs; \
+		addr = prr; \
+		int8 = prr_mask; \
 		\
-		i2c_bus(name, clock_khz, addr, int_num, __VA_ARGS__); \
+		i2c_bus(name, clock_khz, slave, int_num, __VA_ARGS__); \
 	}
 
 // avr eeprom
@@ -154,14 +135,12 @@
 		compatible = "avr,eeprom"; \
 		\
 		/* avr eeprom driver config (dt_data_t) */ \
-		baseaddr = regs; \
+		addr = regs; \
 		\
-		int<16> = [ \
-			mem_base, \
-			mem_size, \
-		]; \
+		int16 = mem_base; \
+		int16 = mem_size; \
 		\
-		int<8> = [ int_num ]; \
+		int8 =  int_num; \
 	}
 
 
