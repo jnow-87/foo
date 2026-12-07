@@ -11,11 +11,10 @@
 #define KLOG_DTS
 
 
-/* macros */
-#define kernel_log() \
-	klog = { \
-		compatible = "kernel,log"; \
-	}
+/* types */
+typedef{
+	string compatible = "kernel,log";
+} kernel_log_t;
 
 
 #endif // KLOG_DTS

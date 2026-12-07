@@ -7,36 +7,31 @@
 
 
 
-#ifndef COMMON_LOOPVRAM_DTS
-#define COMMON_LOOPVRAM_DTS
+#ifndef COMMON_LOOP_VRAM_DTS
+#define COMMON_LOOP_VRAM_DTS
 
 
 #include <loop.dts>
-#include <term.dts>
+#include <names.dts>
 #include <vram.dts>
 #include "../common/tty.dts"
 
 
 /* macros */
-#define vram_loop(loop_name, vram_name, term_name, tty_name) \
-	loop_vram( \
-		loop_name,	/* name */ \
-		\
-		vram( \
-			vram_name,		/* name */ \
-			64,				/* height */ \
-			32,				/* width */ \
-			0x10,			/* contrast */ \
-			0x00,			/* flags */ \
-			100,			/* refresh_ms */ \
+#define VRAM_LOOP(loop_name, vram_name, term_name, tty_name) \
+	LOOP_VRAM(loop_name) = loop_vram_t( \
+		VRAM(vram_name) = vram_t( \
+			height = 32, \
+			width = 64, \
+			contrast = 0x10, \
+			flags = 0x0, \
+			refresh_ms = 100, \
 			\
-			vram_term( \
-				vram_name, \
-				\
-				tty_vram(term_name, tty_name); \
-			); \
-		); \
+			VRAM_TERM(vram_name) = vram_term_t( \
+				TTY_VRAM(term_name, tty_name), \
+			) \
+		) \
 	)
 
 
-#endif // COMMON_LOOPVRAM_DTS
+#endif // COMMON_LOOP_VRAM_DTS

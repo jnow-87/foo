@@ -65,21 +65,21 @@ void x86_memory_cleanup(void){
 	devtree_memory_payload_t const *kheap;
 
 
-	kheap = devtree_find_memory_by_name(&__dt_memory_root, "heap");
+	kheap = devtree_find_payload("memory", "heap");
 	lnx_shmrm(kheap_shmid, kheap->base);
 }
 
 
 /* local functions */
 static int init(void){
-	devtree_memory_t *kheap;
+	devtree_memory_payload_t *kheap;
 
 
 	/* update kernel heap base address with a shared memory section */
 	// NOTE kernel heap needs to be allocated as shared memory to
 	//	    allow access by the application which is needed to implement
 	//	    the mmap syscall overlays
-	kheap = (devtree_memory_t*)devtree_find_memory_by_name(&__dt_memory_root, "heap");
+	kheap = (devtree_memory_payload_t*)devtree_find_payload("memory", "heap");
 
 	kheap_shmid = lnx_shmget(kheap->size);
 

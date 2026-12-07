@@ -13,38 +13,36 @@
 
 #include <config/config.h>
 #include <klog.dts>
+#include <names.dts>
 #include <term.dts>
 
 
+/* macros */
 #ifdef CONFIG_X86
 # define USER_IFLAGS	0x1
 #else
 # define USER_IFLAGS	0x0
 #endif // CONFIG_X86
 
-
-/* macros */
-#define tty_user(term_name, tty_name) \
-	term( \
-		term_name,		/* name */ \
-		USER_IFLAGS,	/* iflags (TIFL_CRNL) */ \
-		0x2,			/* oflags (TOFL_NLCR) */ \
-		0x0,			/* lflags (none) */ \
-		0,				/* tabs */ \
+#define TTY_USER(term_name, tty_name) \
+	TERM(term_name) = term_t( \
+		iflags = USER_IFLAGS, \
+		oflags = 0x2, \
+		lflags = 0x0, \
+		tabs = 0, \
 		\
-		tty(tty_name); \
-		kernel_log(); \
+		TTY(tty_name) = tty_t(), \
+		klog = kernel_log_t(), \
 	)
 
-#define tty_vram(term_name, tty_name) \
-	term( \
-		term_name,	/* name */ \
-		0x0,		/* iflags (none) */ \
-		0x2,		/* oflags (TOFL_NLCR) */ \
-		0x1e,		/* lflags (TLFL_CURSOR | TLFL_SCROLL | TLFL_WRAP | TLFL_CANON) */ \
-		4,			/* tabs */ \
+#define TTY_VRAM(term_name, tty_name) \
+	TERM(term_name) = term_t( \
+		iflags = 0x0, \
+		oflags = 0x2, \
+		lflags = 0x1e, \
+		tabs = 4, \
 		\
-		tty(tty_name); \
+		TTY(tty_name) = tty_t(), \
 	)
 
 

@@ -11,26 +11,25 @@
 #define COMMON_VRAM_DEMO_DTS
 
 
+#include <names.dts>
 #include <vram.dts>
 #include "../common/tty.dts"
 
 
 /* macros */
 // vram interface
-#define vram_demo(vram_name, term_name, tty_name, width, height) \
-	vram( \
-		vram_name, \
-		width, \
-		height, \
-		0x10,	/* contrast */ \
-		0x07,	/* flags (VRFL_MIRROR_VERT | VRFL_MIRROR_HOR | VRFL_ORIEN_HOR) */ \
-		100,	/* refresh_ms */ \
+#define VRAM_DEMO(vram_name, term_name, tty_name, _width, _height) \
+	VRAM(vram_name) = vram_t( \
+		height = _height, \
+		width = _width, \
+		contrast = 0x10, \
+		flags = 0x07, /* (VRFL_MIRROR_VERT | VRFL_MIRROR_HOR | VRFL_ORIEN_HOR) */ \
+		refresh_ms = 100, \
 		\
-		vram_raw(vram_name); \
-		vram_term( \
-			vram_name, \
-			tty_vram(term_name, tty_name); \
-		); \
+		VRAM_RAW(vram_name) = vram_raw_t(), \
+		VRAM_TERM(vram_name) = vram_term_t( \
+			TTY_VRAM(term_name, tty_name) \
+		), \
 	)
 
 

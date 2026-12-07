@@ -10,6 +10,7 @@
 #include <arch/arm/rp2040.h>
 #include <kernel/kprintf.h>
 #include <kernel/stat.h>
+#include <sys/devtree.h>
 #include <sys/math.h>
 #include <sys/register.h>
 #include <sys/types.h>
@@ -141,10 +142,8 @@ static uint32_t clk_measure(clk_src_t src);
 
 /* global functions */
 void rp2040_clocks_init(void){
-	uint32_t usb_khz;
-
-
 	rp2040_platform_cfg_t *cfg = (rp2040_platform_cfg_t*)RP2040_PLATFORM_CONFIG;
+	uint32_t usb_khz;
 
 
 	/* NOTE target clock setup
@@ -171,8 +170,8 @@ void rp2040_clocks_init(void){
 	xosc_init(2, cfg->crystal_clock_khz);
 
 	rp2040_resets_release((0x1 << RP2040_RST_PLL_SYS) | (0x1 << RP2040_RST_PLL_USB));
-	pll_init(PLL_SYS_BASE, &cfg->pll_sys);
-	pll_init(PLL_USB_BASE, &cfg->pll_usb);
+	pll_init(PLL_SYS_BASE, devtree_find_payload("rp2040,pll", "pll_sys"));
+	pll_init(PLL_USB_BASE, devtree_find_payload("rp2040,pll", "pll_usb"));
 
 	usb_khz = clk_measure(CLKSRC_PLL_USB_CLKSRC);
 

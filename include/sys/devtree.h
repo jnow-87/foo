@@ -57,7 +57,8 @@ typedef int (*devtree_filter_t)(devtree_node_t const *node);
 
 
 /* prototypes */
-void const *devtree_find(char const *comp, char const *name);
+void const *devtree_find_payload(char const *comp, char const *name);
+devtree_node_t const *devtree_find_node(devtree_node_t const *root, char const *comp, char const *name);
 void devtree_traverse(devtree_action_t action, devtree_filter_t filter, void *data);
 
 int devtree_filter_device(devtree_node_t const *node);

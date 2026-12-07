@@ -193,7 +193,7 @@ static int overlay_mmap(void *param){
 
 
 	this_p = sched_running()->parent;
-	kheap = devtree_find("memory", "heap");
+	kheap = devtree_find_payload("memory", "heap");
 
 	if(copy_from_user(&kparam, param, sizeof(kparam), this_p) != 0)
 		return -errno;

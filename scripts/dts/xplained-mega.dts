@@ -7,92 +7,90 @@
 
 
 
+#include <arch.dts>
 #include <avr.dts>
+#include <memory.dts>
+#include <names.dts>
 #include "common/tty.dts"
 
 
-arch = {
-	addr-width = 16;
-	reg-width = 8;
+arch = arch_t(
+	addr_width = 16,
+	reg_width = 8,
 
-	ncores = 1;
+	ncores = 1,
 
 	// interrupts
 	//  35 hardwares
 	//   1 syscall
 	//   1 instruction overflow
-	num-ints = 37;
+	num_ints = 37,
 
-	timer-int = 8;
-	syscall-int = 35;
+	timer_int = 8,
+	syscall_int = 35,
+	ipi_int = 0,
 
-	timer-cycle-time-us = 31250; 
+	timer_cycle_time_us = 31250,
 
-	avr_platform(
-		11059200,	// system clock [Hz]
-		0,			// system clock prescale (1)
-		0x1			// watchdog prescaler (4096 -> 31.250ms)
-	);
-};
+	plt = avr_platform_t(
+		sys_clk_hz = 11059200,
+		sys_clk_prescale = 0,	// precalser = 1
+		wdt_prescale = 0x1,		// 4096 -> 31.25ms
+	),
+);
 
-memory = {
-	flash = {
-		baseaddr = 0x0;
-		size = 131072;
+memory = memory_t(
+	flash = memory_t(
+		base = 0x0,
+		size = 131072,
 
-		kernel-flash = {
-			baseaddr = 0x0;
-			size = 61440;
-		};
+		kernel-flash = memory_t(
+			base = 0x0,
+			size = 61440,
+		),
 
-		app-flash = {
-			baseaddr = 0x0000f000;
-			size = 69632;
-		};
-	};
+		app-flash = memory_t(
+			base = 0x0000f000,
+			size = 69632,
+		),
+	),
 
-	ram = {
-		baseaddr = 0x00800000;
-		size = 16640;
+	ram = memory_t(
+		base = 0x00800000,
+		size = 16640,
 
-		registers = {
-			baseaddr = 0x00800000;
-			size = 256;
-		};
+		registers = memory_t(
+			base = 0x00800000,
+			size = 256,
+		),
 
-		kernel-data = {
-			baseaddr = 0x00800100;
-			size = 5376;
-		};
+		kernel-data = memory_t(
+			base = 0x00800100,
+			size = 5376,
+		),
 
-		app-data = {
-			baseaddr = 0x00801600;
-			size = 5120;
-		};
+		app-data = memory_t(
+			base = 0x00801600,
+			size = 5120,
+		),
 
-		heap = {
-			baseaddr = 0x00802a00;
-			size = 5888;
-		};
-	};
-};
+		heap = memory_t(
+			base = 0x00802a00,
+			size = 5888,
+		),
+	),
+);
 
-devices = {
-	avr_uart(
-		0,		// uart name
-		0xc0,	// uart0 config register base
-		0x64,	// PRR0
-		0x2,	// PRR0_PRUSART0
-		20,		// rx interrupt (uart0)
-		22,		// tx interrupt (uart0)
-		115200,	// baudrate
-		0,		// stop bits (1)
-		0,		// parity (UART_PARITY_NONE)
-		3,		// csize (UART_CS_8)
-
-		tty_user(
-			0,	// term name
-			0	// tty name
-		);
-	);
-};
+UART(0) = avr_uart_t(
+	regs = 0xc0, 
+	prr = 0x64, 
+	prr_mask = 0x2, 
+	rx_int = 20, 
+	tx_int = 22, 
+	baudrate = 115200, 
+	stop = 0, 
+	parity = 0, 
+	csize = 3, 
+	
+	TTY_USER(/* term */ 0, /* tty */ 0),
+);

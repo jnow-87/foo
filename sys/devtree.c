@@ -23,11 +23,20 @@ static void traverse(devtree_node_t const *node, devtree_action_t action, devtre
 
 
 /* global functions */
-void const *devtree_find(char const *comp, char const *name){
+void const *devtree_find_payload(char const *comp, char const *name){
 	devtree_node_t const *node;
 
 
-	node = find(&__dt_root, comp, name);
+	node = devtree_find_node(&__dt_root, comp, name);
+
+	return (node != 0x0) ? node->payload : 0x0;
+}
+
+devtree_node_t const *devtree_find_node(devtree_node_t const *root, char const *comp, char const *name){
+	devtree_node_t const *node;
+
+
+	node = find(root, comp, name);
 
 	if(node == 0x0 || node->payload == 0x0){
 #ifdef BUILD_KERNEL
@@ -36,7 +45,7 @@ void const *devtree_find(char const *comp, char const *name){
 		goto_errno(err, E_INVAL);
 	}
 
-	return node->payload;
+	return node;
 
 
 err:

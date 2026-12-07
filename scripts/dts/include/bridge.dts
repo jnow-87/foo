@@ -11,62 +11,41 @@
 #define BRIDGE_DTS
 
 
-#include <i2c.dts>
-
-
 /* macros */
 // bridge config (bridge_cfg_t)
-#define bridge_cfg_t(id, chunksize, rx_int, tx_int) \
-	int<8> = [ \
-		id, \
-		chunksize, \
-		rx_int, \
-		tx_int, \
-	]
+#define bridge_attrs \
+	int8 id; \
+	int8 chunksize; \
+	int8 rx_int; \
+	int8 tx_int;
 
-// bridge interface
-#define bridge(name, id, chunksize, rx_int, tx_int, ...) \
-	brdg ##name = { \
-		compatible = "bridge,itf"; \
-		\
-		bridge_cfg_t(id, chunksize, rx_int, tx_int); \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
 
-// bridge i2c bus device
-#define bridge_i2c_dev(name, clk_hz, addr, ...) \
-	i2c ##name = { \
-		compatible = "bridge,i2c-dev"; \
-		\
-		i2c_bus(name, clk_hz, addr, 0, __VA_ARGS__); \
-	}
+/* types */
+typedef{
+	string compatible = "bridge,itf";
 
-// bridge i2c interface
-#define bridge_i2c_itf(name, id, chunksize, rx_int, tx_int) \
-	brdg ##name = { \
-		compatible = "bridge,i2c-itf"; \
-		\
-		bridge_cfg_t(id, chunksize, rx_int, tx_int); \
-	}
+	bridge_attrs;
+} bridge_t;
 
-// bridge uart device
-#define bridge_uart_dev(name, ...) \
-	uart ##name = { \
-		compatible = "bridge,uart-dev"; \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
+typedef{
+	string compatible = "bridge,i2c-dev";
+} bridge_i2c_dev_t;
 
-// bridge uart interface
-#define bridge_uart_itf(name, id, chunksize, rx_int, tx_int) \
-	brdg ##name = { \
-		compatible = "bridge,uart-itf"; \
-		\
-		bridge_cfg_t(id, chunksize, rx_int, tx_int); \
-	}
+typedef{
+	string compatible = "bridge,i2c-itf";
+
+	bridge_attrs;
+} bridge_i2c_itf_t;
+
+typedef{
+	string compatible = "bridge,uart-dev";
+} bridge_uart_dev_t;
+
+typedef{
+	string compatible = "bridge,uart-itf";
+
+	bridge_attrs;
+} bridge_uart_itf_t;
 
 
 #endif // BRIDGE_DTS

@@ -18,7 +18,7 @@ static int init(void){
 	avr_platform_cfg_t const *plt;
 
 
-	plt = (avr_platform_cfg_t*)devtree_find("avr,platform", 0x0);
+	plt = (avr_platform_cfg_t*)devtree_find_payload("avr,platform", 0x0);
 
 	/* clear reset flags */
 	mreg_w(MCUSR, 0x0);

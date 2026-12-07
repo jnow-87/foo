@@ -12,24 +12,23 @@
 
 
 #include <loop.dts>
+#include <names.dts>
 #include <term.dts>
 
 
 /* macros */
-#define tty_loop(loop_name, term_name, tty_name) \
-	loop_term( \
-		loop_name,	/* name */ \
-		32,			/* buffer size */ \
+#define TTY_LOOP(loop_name, term_name, tty_name) \
+	LOOP_TERM(loop_name) = loop_term_t( \
+		buf_size = 32, \
 		\
-		term( \
-			term_name,	/* name */ \
-			0x0,		/* iflags (none) */ \
-			0x0,		/* oflags (none) */ \
-			0x0,		/* lflags (none) */ \
-			0,			/* tabs */ \
+		TERM(term_name) = term_t( \
+			iflags = 0x0, \
+			oflags = 0x0, \
+			lflags = 0x0, \
+			tabs = 0, \
 			\
-			tty(tty_name); \
-		); \
+			TTY(tty_name) = tty_t(), \
+		) \
 	)
 
 

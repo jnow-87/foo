@@ -125,7 +125,7 @@ static int check_availability(void){
 
 
 	for(size_t i=0; i<sizeof_array(required_nodes); i++){
-		if(devtree_find("memory", required_nodes[i]) == 0x0){
+		if(devtree_find_payload("memory", required_nodes[i]) == 0x0){
 			ERROR("device tree lacks node \"%s\"\n", required_nodes[i]);
 			r++;
 		}

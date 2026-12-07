@@ -8,9 +8,13 @@
 
 
 #include <config/config.h>
+#include <arch.dts>
 #include <bridge.dts>
 #include <gpio.dts>
+#include <i2c.dts>
 #include <loop.dts>
+#include <memory.dts>
+#include <names.dts>
 #include <term.dts>
 #include <x11.dts>
 #include <x86.dts>
@@ -21,237 +25,162 @@
 #include "common/vramdemo.dts"
 
 
-arch = {
-	addr-width = 64;
-	reg-width = 64;
+arch = arch_t(
+	addr_width = 64,
+	reg_width = 64,
+	ncores = 1,
+	num_ints = 4,
+	timer_int = 0,
+	syscall_int = 1,
+	ipi_int = 0,
+	timer_cycle_time_us = 50000
+);
 
-	ncores = 1;
+memory = memory_t(
+	ram = memory_t(
+		base = 0x00400000,
+		size = 62914560,
 
-	// interrupts
-	num-ints = 4;
+		text = memory_t(
+			base = 0x00400000,
+			size = 20971520,
+		),
 
-	timer-int = 0;
-	syscall-int = 1;
+		kernel-data = memory_t(
+			base = 0x1800000,
+			size = 20971520,
+		),
 
-	timer-cycle-time-us = 50000;
-};
-
-memory = {
-	ram = {
-		baseaddr = 0x00400000;
-		size = 62914560;
-
-		text = {
-			baseaddr = 0x00400000;
-			size = 20971520;
-		};
-
-		kernel-data = {
-			baseaddr = 0x1800000;
-			size = 20971520;
-		};
-
-		app-data = {
-			baseaddr = 0x2c00000;
-			size = 20971520;
-		};
-	};
+		app-data = memory_t(
+			base = 0x2c00000,
+			size = 20971520,
+		),
+	),
 
 	// The heap needs to be allocated dynamically to allow
 	// using it as shared memory. However, a heap node is
 	// needed since the kernel assumes its presence.
-	heap = {
-		baseaddr = 0x0;
-		size = 1048576;
-	};
-};
+	heap = memory_t(
+		base = 0x0,
+		size = 1048576,
+	),
+);
 
-devices = {
-	x86_uart(
-		0,				// uart name
-		"/dev/stdin",	// path
-		3,				// rx interrupt
-		0,				// tx interrupt
-		115200,			// baudrate
-		0,				// stop bits (1)
-		0,				// parity (UART_PARITY_NONE)
-		3,				// csize (UART_CS_8)
+UART(0) = x86_uart_t(
+	path = "/dev/stdin",
+	rx_int = 3,
+	tx_int = 0,
+	baudrate = 115200,
+	stop = 0,	// 1
+	parity = 0,	// UART_PARITY_NONE
+	csize = 3,	// UART_CS_8
 
-		tty_user(
-			0,	// term name
-			0	// tty name
-		);
-	);
+	TTY_USER(/* term */ 0, /* tty */ 0),
+);
 
 #ifdef CONFIG_LOOP_BLOCK
-	loop(
-		0,	// loop name
-		32	// buffer size
-	);
+LOOP(0) = loop_t(buf_size=32);
 #endif // CONFIG_LOOP_BLOCK
 
 #ifdef CONFIG_LOOP_TERM
-	tty_loop(
-		0,		// loop name
-		1,		// term name
-		loop0	// tty name
-	);
+TTY_LOOP(/* loop */ 0, /* term */ 1, /* tty */ loop0);
 #endif // CONFIG_LOOP_TERM
 
 #ifdef CONFIG_LOOP_VRAM
-	vram_loop(
-		0,		// loop name
-		0,		// vram name
-		2,		// term name
-		vram0	// tty name
-	);
+VRAM_LOOP(/* loop */ 0, /* vram */ 0, /* term */ 2, /* tty */ vram0);
 #endif // CONFIG_LOOP_VRAM
 
 #ifdef CONFIG_DRIVER_X11
-	x11_dsp(
-		x11,	// display name
-		3,		// scale
+DISPLAY(x11) = x11_dsp_t(
+	scale=3,
 
-		vram_demo(
-			x11,	// vram name
-			3,		// term name
-			x11,	// tty name
-			128,	// width
-			64		// height
-		);
-	);
+	VRAM_DEMO(/* vram */ x11, /* term */ 3, /* tty */ x11, /* width */ 128, /* height */ 64),
+);
 #endif // CONFIG_DRIVER_X11
 
 #ifdef CONFIG_DRIVER_GPIO
-	x86_gpio(
-		0,	// gpio name
-		0,	// interrupt timer period [ms]
+port0 = x86_gpio_t(
+	int_timer_ms = 0,
 
-		gpio(
-			0,		// gpio name
-			0xff,	// in mask
-			0xff,	// out mask
-			0x00,	// int mask
-			0x00,	// invert mask
-			0,		// interrupt
+	GPIO(0) = gpio_t(
+		in_mask = 0xff,
+		out_mask = 0xff,
+		int_mask = 0x00,
+		invert_mask = 0x00,
+		int_num = 0,
 
-			gpio_port(
-				0,		// gpio name
-				0, 		// port name
-				0xff,	// in mask
-				0xff,	// out mask
-				0x00	// int mask
-			);
-		);
-	);
+		GPIO_PORT(/* gpio */ 0, /* port */ 0) = gpio_port_t(in_mask=0xff, out_mask=0xff, int_mask=0x00),
+	),
+);
 
 # ifdef CONFIG_INIT_TEST
-	x86_gpio(
-		1,	// gpio name
-		10,	// interrupt timer period [ms]
+port1 = x86_gpio_t(
+	int_timer_ms = 10,
 
-		gpio(
-			1,					// gpio name
-			0xffffffff,			// in mask
-			0xffffffff,			// out mask
-			0xffffffff,			// int mask
-			0x000005f5,			// invert mask
-			(arch.num-ints++),	// interrupt
+	GPIO(1) = gpio_t(
+		in_mask = 0xffffffff,
+		out_mask = 0xffffffff,
+		int_mask = 0xffffffff,
+		invert_mask = 0x000005f5,
+		int_num = arch.num_ints++,
 
-			gpio_port(
-				1,		// gpio name
-				0,		// port name
-				0xff0f,	// in mask
-				0xff00,	// out mask
-				0x000f	// int mask
-			);
-
-			gpio_pin(
-				1,		// gpio name
-				0,		// pin name
-				4,		// pin
-				0x3		// mode (i/o)
-			);
-
-			gpio_port(
-				1,				// gpio name
-				int0,			// port name
-				0xffffffff,		// in mask
-				0xffffffff,		// out mask
-				0xffffffff		// int mask
-			);
-		);
-	);
+		GPIO_PORT(/* gpio */ 1, /* port */ 0) = gpio_port_t(in_mask=0xff0f, out_mask=0xff00, int_mask=0x000f),
+		GPIO_PIN(/* gpio */ 1, /* pin */ 0) = gpio_pin_t(pin=4, mode=0x3 /* i/o */),
+		GPIO_PORT(/* gpio */ 1, /* port */ int0) = gpio_port_t(in_mask=0xffffffff, out_mask=0xffffffff, int_mask=0xffffffff),
+	),
+);
 # endif // CONFIG_INIT_TEST
 #endif // CONFIG_DRIVER_GPIO
 
 #ifdef CONFIG_DRIVER_BRIDGE
-	x86_uart(
-		1,				// uart name
-		"/dev/ttyUSB1",	// path
-		0,				// rx interrupt
-		0,				// tx interrupt
-		115200,			// baudrate
-		0,				// stop bits (1)
-		0,				// parity (UART_PARITY_NONE)
-		3,				// csize (UART_CS_8)
+UART(1) = x86_uart_t(
+	path = "/dev/ttyUSB1",
+	rx_int = 0,
+	tx_int = 0,
+	baudrate = 115200,
+	stop = 0,	// 1
+	parity = 0,	// UART_PARITY_NONE
+	csize = 3,	// UART_CS_8
 
-		bridge_uart_itf(
-			0uarti,		// bridge name
-			0,			// id
-			2,			// chunksize
-			0,			// rx interrupt
-			0			// tx interrupt
-		);
-	);
+	BRIDGE(0uarti) = bridge_uart_itf_t(id=0, chunksize=2, rx_int=0, tx_int=0),
+);
 
 # ifdef CONFIG_BRIDGE_UART_DEV
-	bridge(
-		0uart,				// bridge name
-		0,					// id
-		2,					// chunksize
-		(arch.num-ints++),	// rx interrupt
-		(arch.num-ints++),	// tx interrupt
+BRIDGE(0uart) = bridge_t(
+	id = 0,
+	chunksize = 2,
+	rx_int = arch.num_ints++,
+	tx_int = arch.num_ints++,
 
-		bridge_uart_dev(
-			3,			// uart name
+	UART(3) = bridge_uart_dev_t(
+		TERM(4) = term_t(
+			iflags = 0x0,
+			oflags = 0x0,
+			lflags = 0x0,
+			tabs = 0,
 
-			term(
-				4, 		// term name
-				0x0,	// iflags (none)
-				0x0,	// oflags (none)
-				0x0,	// lflags (none)
-				0,		// tabs
-
-				tty(
-					brdg0	// tty name
-				);
-			);
-		);
-	);
+			TTY(brdg0) = tty_t(),
+		),
+	),
+);
 # endif // CONFIG_BRIDGE_UART_DEV
 
 # ifdef CONFIG_BRIDGE_I2C_DEV
-	bridge(
-		0i2c,	// bridge name
-		0,		// id
-		2,		// chunksize
-		0,		// rx interrupt
-		0,		// tx interrupt
+BRIDGE(0i2c) = bridge_t(
+	id = 0,
+	chunksize = 2,
+	rx_int = 0,
+	tx_int = 0,
 
-		bridge_i2c_dev(
-			0,	// bridge name
-			0,	// clk_khz
-			17,	// addr
+	I2C(0) = bridge_i2c_dev_t(
+		I2C_BUS(0) = i2c_bus_t(
+			clk_khz = 0,
+			i2c_addr = 17,
+			int_num = 0,
 
-			i2c_demo_devices(
-				0,		// i2craw name
-				0,		// envsensor name
-				mcp,	// mcp23017 name
-				i2c		// display name
-			);
-		);
-	);
+			I2C_DEMO_DEVICES(/* i2craw */ 0, /* envsensor */ 0)
+		),
+	),
+);
 # endif // CONFIG_BRIDGE_I2C_DEV
 #endif // CONFIG_DRIVER_BRIDGE
-};

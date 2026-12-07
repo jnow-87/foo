@@ -8,8 +8,12 @@
 
 
 #include <config/config.h>
+#include <arch.dts>
 #include <gpio.dts>
+#include <i2c.dts>
 #include <loop.dts>
+#include <memory.dts>
+#include <names.dts>
 #include <rp2040.dts>
 #include "common/heartbeat.dts"
 #include "common/i2cdemo.dts"
@@ -17,41 +21,19 @@
 #include "common/tty.dts"
 
 
-arch = {
-	addr-width = 32;
-	reg-width = 32;
+arch = arch_t(
+	addr_width = 32,
+	reg_width = 32,
+	ncores = 2,
+	num_ints = 42,
+	timer_int = 15,
+	syscall_int = 11,
+	ipi_int = 31,
+	timer_cycle_time_us = 125000,
 
-	ncores = 1;
-
-	// interrupts
-	num-ints = 42;
-	timer-int = 15;
-	syscall-int = 11;
-	ipi-int = 31;
-
-	timer-cycle-time-us = 125000;
-
-	rp2040_platform(
-		12000,		// crystal clock [kHz]
-
-		// system pll (133 MHz)
-		rp2040_pll_cfg_t(
-			1,		// reference clock divider
-			6,		// post divider 1
-			2,		// post divider 2
-			133		// feedback divider
-		),
-
-		// usb pll (48 MHz)
-		rp2040_pll_cfg_t(
-			1,		// reference clock divider
-			6,		// post divider 1
-			4,		// post divider 2
-			96		// feedback divider
-		),
-
-		// gpio function selection
-		rp2040_gpio_funcsel(
+	plt = rp2040_platform_t(
+		crystal_clk_khz = 12000,
+		gpio_funcsel = [
 			2,		// gpio0 (uart0 tx)
 			2,		// gpio1 (uart0 rx)
 			31,		// gpio2 (reset)
@@ -82,123 +64,99 @@ arch = {
 			31,		// gpio27 (reset)
 			31,		// gpio28 (reset)
 			31,		// gpio29 (reset)
+		],
+		gpio_v33 = 1,	// 3.3V
+
+		pll_sys = rp2040_pll_t(ref_div=1, post_div1=6, post_div2=2, feedback_div=133),	// system pll (133 MHz)
+		pll_usb = rp2040_pll_t(ref_div=1, post_div1=6, post_div2=4, feedback_div=96),	// usb pll (48 MHz)
+	)
+);
+
+memory = memory_t(
+	flash = memory_t(
+		base = 0x10000000,
+		size = 2097152,
+
+		kernel-flash = memory_t(
+			base = 0x10000000,
+			size = 1048576,
 		),
-		1			// gpio voltage select (3.3v)
-	);
-};
 
-memory = {
-	flash = {
-		baseaddr = 0x10000000;
-		size = 2097152;
+		app-flash = memory_t(
+			base = 0x10100000,
+			size = 1048576,
+		),
+	),
 
-		kernel-flash = {
-			baseaddr = 0x10000000;
-			size = 1048576;
-		};
+	ram = memory_t(
+		base = 0x20000000,
+		size = 270336,
 
-		app-flash = {
-			baseaddr = 0x10100000;
-			size = 1048576;
-		};
-	};
+		kernel-data = memory_t(
+			base = 0x20000000,
+			size = 32768,
+		),
 
-	ram = {
-		baseaddr = 0x20000000;
-		size = 270336;
+		app-data = memory_t(
+			base = 0x20008000,
+			size = 32768,
+		),
 
-		kernel-data = {
-			baseaddr = 0x20000000;
-			size = 32768;
-		};
+		heap = memory_t(
+			base = 0x20010000,
+			size = 204800,
+		),
+	),
+);
 
-		app-data = {
-			baseaddr = 0x20008000;
-			size = 32768;
-		};
+UART(0) = rp2040_uart_t(
+		regs = 0x40034000,
+		reset_id = 22,
+		int_num = 36,
+		rx_vint = arch.num_ints++,
+		tx_vint = arch.num_ints++,
+		baudrate = 115200,
+		stop = 0,	// 1
+		parity = 0,	// UART_PARITY_NONE
+		csize = 3,	// UART_CS_8
 
-		heap = {
-			baseaddr = 0x20010000;
-			size = 204800;
-		};
-	};
-};
-
-devices = {
-	rp2040_uart(
-		0,			// uart name
-		0x40034000,	// uart0 register base
-		22,			// reset id
-		36,			// interrupt
-		115200,		// baudrate
-		0,			// stop bits (1)
-		0,			// parity (UART_PARITY_NONE)
-		3,			// csize (UART_CS_8)
-
-		tty_user(
-			0,	// term name
-			0	// tty name
-		);
-	);
+		TTY_USER(/* term */ 0, /* tty */ 0),
+);
 
 #ifdef CONFIG_LOOP_BLOCK
-	loop(
-		0,	// loop name
-		32	// buffer size
-	);
+LOOP(0) = loop_t(buf_size=32);
 #endif // CONFIG_LOOP_BLOCK
 
 #ifdef CONFIG_LOOP_TERM
-	tty_loop(
-		0,		// loop name
-		1,		// term name
-		loop0	// tty name
-	);
+TTY_LOOP(/* loop */ 0, /* term */ 1, /* tty */ loop0);
 #endif // CONFIG_LOOP_TERM
 
 #ifdef CONFIG_DRIVER_GPIO
-	rp2040_gpio(
-		0,			// gpio name
-		0x00000000,	// pullup_mask,
-		0x00000030,	// pulldown_mask,
-		0x00000030,	// schmitt_en,
-		0x00000000,	// slewfast,
-		0x00000030,	// drive_2ma,
-		0x00000000,	// drive_4ma,
-		0x00000000,	// drive_8ma,
-		0x02008000,	// drive_12ma,
+port0 = rp2040_gpio_t(
+	pu_mask = 0x00000000,
+	pd_mask = 0x00000030,
+	schmitt_en = 0x00000030,
+	slewfast = 0x00000000,
+	drv_2ma = 0x00000030,
+	drv_4ma = 0x00000000,
+	drv_8ma = 0x00000000,
+	drv_12ma = 0x02008000,
 
-		gpio(
-			0,			// gpio name
-			0x00000030,	// in mask
-			0x020080c0,	// out mask
-			0x00000030,	// int mask
-			0x000000c0,	// invert mask
-			29,			// interrupt (io_irq_bank0)
+	GPIO(0) = gpio_t(
+		in_mask = 0x00000030,
+		out_mask = 0x020080c0,
+		int_mask = 0x00000030,
+		invert_mask = 0x000000c0,
+		int_num = 29, // io_irq_bank0 interrupt
 
-			gpio_port(
-				0,			// gpio name
-				0,			// port name
-				0x00000030,	// in mask
-				0x000000c0,	// out mask
-				0x00000030	// int mask
-			);
-
-			gpio_pin(
-				0,		// gpio name
-				uled,	// pin name
-				15,		// pin
-				0x2		// mode (out)
-			);
+		GPIO_PORT(/* gpio */ 0, /* port */ 0) = gpio_port_t(in_mask=0x00000030, out_mask=0x000000c0, int_mask=0x00000030),
+		GPIO_PIN(/* gpio */ 0, /* pin */ uled) = gpio_pin_t(pin=15, mode=0x2 /* out */),
 
 # ifdef CONFIG_KERNEL_HEARTBEAT
-			heartbeat(
-				0,	// heartbeat name
-				25	// pin
-			);
+		KHEARTBEAT(/* name */ 0, /* pin */ 25),
 # endif // CONFIG_KERNEL_HEARTBEAT
-		);
-	);
+	),
+);
 #endif // CONFIG_DRIVER_GPIO
 
 #ifdef CONFIG_DRIVER_I2C
@@ -207,21 +165,16 @@ devices = {
 # else
 #  define I2C_INT_NUM	39
 # endif // CONFIG_DRIVER_*
+I2C(0) = rp2040_i2c_bus_t(
+	regs = 0x40044000,	// i2c0
+	reset_id = 3,
 
-	rp2040_i2c_bus(
-		0,				// i2c name
-		0x40044000,		// regs (i2c0)
-		3,				// reset id (i2c0)
-		100,			// clock [kHz]
-		18,				// address
-		I2C_INT_NUM,	// interrupt
+	I2C_BUS(0) = i2c_bus_t(
+		clk_khz = 100,
+		i2c_addr = 18,
+		int_num = I2C_INT_NUM,
 
-		i2c_demo_devices(
-			0,		// i2craw name
-			0,		// envsensor name
-			mcp,	// mcp23017 name
-			i2c		// display name
-		);
-	);
+		I2C_DEMO_DEVICES(/* i2craw */ 0, /* envsensor */ 0)
+	),
+);
 #endif // CONFIG_DRIVER_I2C
-};

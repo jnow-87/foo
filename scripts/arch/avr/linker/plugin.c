@@ -81,7 +81,7 @@ static int plugin_ioverflow_det(FILE *ofile, char *bin_type){
 	devtree_memory_payload_t const *pl;
 
 
-	pl = devtree_find("memory", "kernel-flash");
+	pl = devtree_find_payload("memory", "kernel-flash");
 
 	if(pl == 0x0)
 		return -1;

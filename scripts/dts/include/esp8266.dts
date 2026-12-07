@@ -11,15 +11,10 @@
 #define ESP8266_DTS
 
 
-#include <names.dts>
-
-
-/* macros */
-// esp8266 device
-#define esp8266(name) \
-	netdev_name(name) = { \
-		compatible = "esp8266"; \
-	}
+/* types */
+typedef{
+	string compatible = "esp8266";
+} esp8266_t;
 
 
 #endif // ESP8266_DTS

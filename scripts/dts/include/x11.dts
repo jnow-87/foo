@@ -11,21 +11,13 @@
 #define X11_DTS
 
 
-#include <names.dts>
+/* types */
+typedef{
+	string compatible = "x11";
 
-
-/* macros */
-// x11 display device
-#define x11_dsp(name, scale, ...) \
-	display_name(name) = { \
-		compatible = "x11"; \
-		\
-		/* x11 display config (dt_data_t) */ \
-		int<8> = [ scale ]; \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
+	// x11 display config (dt_data_t)
+	int8 scale;
+} x11_dsp_t;
 
 
 #endif // X11_DTS

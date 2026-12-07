@@ -8,267 +8,215 @@
 
 
 #include <config/config.h>
+#include <arch.dts>
 #include <avr.dts>
 #include <bridge.dts>
 #include <esp8266.dts>
 #include <gpio.dts>
+#include <i2c.dts>
 #include <loop.dts>
+#include <memory.dts>
+#include <names.dts>
 #include <term.dts>
-#include <uart.dts>
 #include "common/heartbeat.dts"
 #include "common/i2cdemo.dts"
 #include "common/looptty.dts"
 #include "common/tty.dts"
 
 
-arch = {
-	addr-width = 16;
-	reg-width = 8;
-
-	ncores = 1;
+arch = arch_t(
+	addr_width = 16,
+	reg_width = 8,
+	ncores = 1,
 
 	// interrupts
 	//  35 hardwares
 	//   1 syscall
 	//   1 instruction overflow
-	num-ints = 37;
+	num_ints = 37,
 
-	timer-int = 8;
-	syscall-int = 35;
+	timer_int = 8,
+	syscall_int = 35,
+	ipi_int = 0,
+	timer_cycle_time_us = 31250,
 
-	timer-cycle-time-us = 31250; 
+	plt = avr_platform_t(
+		sys_clk_hz = 20000000,
+		sys_clk_prescale = 0,	// prescaler = 1
+		wdt_prescale = 0x1	// 4096 -> 31.250ms
+	),
+);
 
-	avr_platform(
-		20000000,	// system clock [Hz]
-		0,			// system clock prescale (1)
-		0x1			// watchdog prescaler (4096 -> 31.250ms)
-	);
-};
+memory = memory_t(
+	flash = memory_t(
+		base = 0x0,
+		size = 131072,
 
-memory = {
-	flash = {
-		baseaddr = 0x0;
-		size = 131072;
+		kernel-flash = memory_t(
+			base = 0x0,
+			size = 61440,
+		),
 
-		kernel-flash = {
-			baseaddr = 0x0;
-			size = 61440;
-		};
+		app-flash = memory_t(
+			base = 0x0000f000,
+			size = 69632,
+		),
+	),
 
-		app-flash = {
-			baseaddr = 0x0000f000;
-			size = 69632;
-		};
-	};
+	ram = memory_t(
+		base = 0x00800000,
+		size = 16640,
 
-	ram = {
-		baseaddr = 0x00800000;
-		size = 16640;
+		registers = memory_t(
+			base = 0x00800000,
+			size = 256,
+		),
 
-		registers = {
-			baseaddr = 0x00800000;
-			size = 256;
-		};
+		kernel-data = memory_t(
+			base = 0x00800100,
+			size = 5376,
+		),
 
-		kernel-data = {
-			baseaddr = 0x00800100;
-			size = 5376;
-		};
+		app-data = memory_t(
+			base = 0x00801600,
+			size = 5120,
+		),
 
-		app-data = {
-			baseaddr = 0x00801600;
-			size = 5120;
-		};
+		heap = memory_t(
+			base = 0x00802a00,
+			size = 5888,
+		),
+	),
+);
 
-		heap = {
-			baseaddr = 0x00802a00;
-			size = 5888;
-		};
-	};
-};
+UART(0) = avr_uart_t(
+	regs = 0xc0,
+	prr = 0x64,		// PRR0
+	prr_mask = 0x2,	// PRR0_PRUSART0
+	rx_int = 20,
+	tx_int = 22,
+	baudrate = 115200,
+	stop = 0,
+	parity = 0,		// UART_PARITY_NONE
+	csize = 3,		// UART_CS_8
 
-devices = {
-	avr_uart(
-		0,		// uart name
-		0xc0,	// uart0 config register base
-		0x64,	// PRR0
-		0x2,	// PRR0_PRUSART0
-		20,		// rx interrupt (uart0)
-		22,		// tx interrupt (uart0)
-		115200,	// baudrate
-		0,		// stop bits (1)
-		0,		// parity (UART_PARITY_NONE)
-		3,		// csize (UART_CS_8)
-
-		tty_user(
-			0,	// term name
-			0	// tty name
-		);
-	);
+	TTY_USER(/* term */ 0, /* tty */ 0),
+);
 
 #ifdef CONFIG_AVR_EEPROM
-	avr_eeprom(
-		0,		// eeprom name
-		0x3f,	// register base
-		0x0,	// base address
-		4096,	// size
-		25		// interrupt (eeprom)
-	);
+EEPROM(0) = avr_eeprom_t(regs=0x3f, mem_base=0x0, mem_size=4096, int_num=25);
 #endif // CONFIG_AVR_EEPROM
 
 #ifdef CONFIG_AVR_PWM8
-	avr_pwm8(
-		0,		// pwm name
-		0x44,	// tcc0 config register base
-		0x35,	// TIFR0
-		0x6e,	// TIMSK0
-		0x64,	// PRR0
-		0x20,	// PRR0_PRTIM0
-		0x24,	// DDRB
-		0x18	// DDRB bits 3..4
-	);
+PWM(0) = avr_pwm8_t(
+	regs = 0x44,		// tcc0 config register base
+	tifr = 0x35,		// TIFR0
+	tifr_mask = 0x6e,	// TIMSK0
+	prr = 0x64,			// PRR0
+	prr_mask = 0x20,	// PRR0_PRTIM0
+	ddr = 0x24,			// DDRB
+	ddr_mask = 0x18,	// DDRB bits 3..4
+);
 #endif // CONFIG_AVR_PWM8
 
 #ifdef CONFIG_AVR_PWM16
-	avr_pwm16(
-		1,		// pwm name
-		0x80,	// tcc1 config register base
-		0x36,	// TIFR1
-		0x6f,	// TIMSK1
-		0x64,	// PRR0
-		0x08,	// PRR0_PRTIM1
-		0x2a,	// DDRD
-		0x30	// DDRD bits 4..5
-	);
+PWM(1) = avr_pwm16_t(
+	regs = 0x80,		// tcc1 config register base
+	tifr = 0x36,		// TIFR1
+	tifr_mask = 0x6f,	// TIMSK1
+	prr = 0x64,			// PRR0
+	prr_mask = 0x08,	// PRR0_PRTIM1
+	ddr = 0x2a,			// DDRD
+	ddr_mask = 0x30,	// DDRD bits 4..5
+);
 #endif // CONFIG_AVR_PWM16
 
 #ifdef CONFIG_DRIVER_GPIO
-	avr_gpio(
-		a,		// gpio name
-		0x20,	// porta
-		0x68,	// PCICR
-		0x6b,	// PCMSK0
-		0xf0,	// pull-up mask
+porta = avr_gpio_t(
+	regs = 0x20,		// PORTB
+	pcicr = 0x68,		// PCICR
+	pc_mask = 0x6b,		// PCMSK0
+	pullup_mask = 0xf0,
 
-		gpio(
-			0,		// gpio name
-			0xff,	// in mask
-			0x00,	// out mask
-			0xf1,	// int mask
-			0xf0,	// invert mask
-			4,		// interrupt (pcint0)
+	GPIO(0) = gpio_t(
+		in_mask = 0xff,
+		out_mask = 0x00,
+		int_mask = 0xf1,
+		invert_mask = 0xf0,
+		int_num = 4,	// PCINT0
 
-			gpio_port(
-				0,			// gpio name
-				switches,	// port name
-				0xf0,		// in mask
-				0x00,		// out mask
-				0xf0		// int mask
-			);
-
-			gpio_port(
-				0,		// gpio name
-				adc,	// name
-				0x0f,	// in mask
-				0x00,	// out mask
-				0x00	// int mask
-			);
+		GPIO_PORT(/* gpio */ 0, /* port */ switches) = gpio_port_t(in_mask=0xf0, out_mask=0x00, int_mask=0xf0),
+		GPIO_PORT(/* gpio */ 0, /* port */ adc) = gpio_port_t(in_mask=0x0f, out_mask=0x00, int_mask=0x00),
 
 # if defined(CONFIG_DRIVER_MCP23017) && defined(CONFIG_GPIO_INTFWD)
-			gpio_intfwd(
-				mcp,				// pin name
-				0,					// pin
-				(arch.num-ints++)	// interrupt to trigger
-			);
+		GPIO_INTFWD(mcp) = gpio_intfwd_t(pin=0, int_num=arch.num_ints++),
 # endif // CONFIG_DRIVER_MCP23017 && CONFIG_GPIO_INTFWD
-		);
-	);
+	),
+);
 
-	avr_gpio(
-		b,		// gpio name
-		0x23,	// portb
-		0x68,	// PCICR
-		0x6c,	// PCMSK1
-		0x01,	// pull-up mask
+portb = avr_gpio_t(
+	regs = 0x23,		// PORTA
+	pcicr = 0x68,		// PCICR
+	pc_mask = 0x6c,		// PCMSK1
+	pullup_mask = 0x01,
 
-		gpio(
-			1,		// gpio name
-			0x00,	// in mask
-			0x03,	// out mask
-			0x00,	// int mask
-			0x03,	// invert mask
-			0,		// interrupt
+	GPIO(1) = gpio_t(
+		in_mask = 0x00,
+		out_mask = 0x03,
+		int_mask = 0x00,
+		invert_mask = 0x03,
+		int_num = 0,	// none
 
-			gpio_pin(
-				1,		// gpio name
-				uled,	// pin name
-				0,		// pin
-				0x2		// mode (out)
-			);
+		GPIO_PIN(/* gpio */ 1, /* pin */ uled) = gpio_pin_t(pin=0, mode=0x2 /* out */),
 
 # ifdef CONFIG_KERNEL_HEARTBEAT
-			heartbeat(
-				0,	// heartbeat name
-				1	// pin
-			);
+		KHEARTBEAT(/* name */ 0, /* pin */ 1),
 # endif // CONFIG_KERNEL_HEARTBEAT
-		);
-	);
+	),
+);
 
-	avr_gpio(
-		c,		// gpio name
-		0x26,	// portc
-		0x68,	// PCICR
-		0x6d,	// PCMSK2
-		0xc0,	// pull-up mask
+portc = avr_gpio_t(
+	regs = 0x26,		// PORTC
+	pcicr = 0x68,		// PCICR
+	pc_mask = 0x6d,		// PCMSK2
+	pullup_mask = 0xc0,
 
-		gpio(
-			2,		// gpio name
-			0xc0,	// in mask
-			0xc0,	// out mask
-			0xc0,	// int mask
-			0xc0,	// invert mask
-			6,		// interrupt (pcint2)
+	GPIO(2) = gpio_t(
+		in_mask = 0xc0,
+		out_mask = 0xc0,
+		int_mask = 0xc0,
+		invert_mask = 0xc0,
+		int_num = 6,	// PCINT2
 
-			gpio_port(
-				2,		// gpio name
-				int,	// port name
-				0xc0,	// in mask
-				0xc0,	// out mask
-				0xc0	// int mask
-			);
-		);
-	);
+		GPIO_PORT(/* gpio */ 2, /* port */ int) = gpio_port_t(in_mask=0xc0, out_mask=0xc0, int_mask=0xc0),
+	),
+);
 #endif // CONFIG_DRIVER_GPIO
 
 #ifdef CONFIG_AVR_SPI
-	avr_spi(
-		0,		// spi name
-		0x4c,	// spi config register base
-		0x24,	// DDRB
-		0x40,	// PB6 (MISO)
-		0x20,	// PB5 (MOSI)
-		0x80,	// PB7 (SCK)
-		0x64,	// PRRO
-		0x4,	// PRR0_PRSPI
-		19,		// interrupt (spi)
-		1,		// device mode (master)
-		0,		// sample mode (CPOL = 0, CPHA = 0)
-		0,		// data order (MSB first)
-		1,		// prescaler (4)
+SPI(0) = avr_spi_t(
+	regs = 0x4c,
+	ddr = 0x24,			// DDRB
+	miso = 0x40,		// PB6
+	mosi = 0x20,		// PB5
+	sck = 0x80,			// PB7
+	prr = 0x64,			// PRRO
+	prr_mask = 0x4,		// PRR0_PRSPI
+	int_num = 19,		// SPI
+	dev_mode = 1,		// master
+	sample_mode = 0,	// CPOL = 0, CPHA = 0
+	data_order = 0,		// MSB first
+	prescaler = 1,		// 4
 
-		term(
-			1,		// term name
-			0x0,	// iflags (none)
-			0x0,	// oflags (none)
-			0x0,	// lflags (none)
-			0,		// tabs
+	TERM(1) = term_t(
+		iflags = 0x0,
+		oflags = 0x0,
+		lflags = 0x0,
+		tabs = 0,
 
-			tty(
-				spi0	// tty name
-			);
-		);
-	);
+		TTY(spi0) = tty_t(),
+	),
+);
 #endif // CONFIG_AVR_SPI
 
 #ifdef CONFIG_DRIVER_I2C
@@ -279,125 +227,94 @@ devices = {
 #   define I2C_INT_NUM	26
 #  endif // CONFIG_DRIVER_*
 
-	avr_i2c_bus(
-		0,				// i2c name
-		0xb8,			// regs
-		0x64,			// PRRO
-		0x80,			// PRR0_PRTWI
-		100,			// clock (100kHz)
-		16,				// address
-		I2C_INT_NUM,	// interrupt
+I2C(0) = avr_i2c_bus_t(
+	regs = 0xb8,
+	prr = 0x64,			// PRRO
+	prr_mask = 0x80,	// PRR0_PRTWI
 
-		i2c_demo_devices(
-			0,		// i2craw name
-			0,		// envsensor name
-			mcp,	// mcp23017 name
-			i2c		// display name
-		);
-	);
+	I2C_BUS(0) = i2c_bus_t(
+		clk_khz = 100,
+		i2c_addr = 16,
+		int_num = I2C_INT_NUM,
+
+		I2C_DEMO_DEVICES(0 /* i2craw */, 0 /* envsensor */)
+	),
+);
 # endif // CONFIG_BRIDGE_I2C
 #endif // CONFIG_DRIVER_I2C
 
 #ifdef CONFIG_DRIVER_ESP8266
-	avr_uart(
-		1,		// uart name
-		0xc8,	// register base (uart1)
-		0x64,	// PRR0
-		0x10,	// PRR0_PRUSART1
-		28,		// rx interrupt (uart1)
-		30,		// tx interrupt (uart1)
-		2400,	// baudrate
-		0,		// stop bits (1)
-		0,		// parity (UART_PARITY_NONE)
-		3,		// csize (UART_CS_8)
+UART(1) = avr_uart_t(
+	regs = 0xc8,
+	prr = 0x64,			// PRR0
+	prr_mask = 0x10,	// PRR0_PRUSART1
+	rx_int = 28,		// uart1
+	tx_int = 30,		// uart1
+	baudrate = 2400,
+	stop = 0,			// 1
+	parity = 0,			// UART_PARITY_NONE
+	csize = 3,			// UART_CS_8
 
-		esp8266(
-			0	// esp name
-		);
-	);
+	NETDEV(0) = esp8266_t(),
+);
 #endif // CONFIG_DRIVER_ESP8266
 
 #ifdef CONFIG_DRIVER_BRIDGE
-	avr_uart(
-		2,		// uart name
-		0xc8,	// register base (uart1)
-		0x64,	// PRR0
-		0x10,	// PRR0_PRUSART1
-		28,		// rx interrupt (uart1)
-		30,		// tx interrupt (uart1)
-		115200,	// baudrate
-		0,		// stop bits (1)
-		0,		// parity (UART_PARITY_NONE)
-		3,		// csize (UART_CS_8)
+UART(2) = avr_uart_t(
+	regs = 0xc8,
+	prr = 0x64,			// PRR0
+	prr_mask = 0x10,	// PRR0_PRUSART1
+	rx_int = 28,		// uart1
+	tx_int = 30,		// uart1
+	baudrate = 115200,
+	stop = 0,			// 1
+	parity = 0,			// UART_PARITY_NONE
+	csize = 3,			// UART_CS_8
 
-		bridge_uart_itf(
-			0uarti,	// bridge name
-			0,		// id
-			2,		// chunksize
-			0,		// rx interrupt
-			0		// tx interrupt
-		);
-	);
+	BRIDGE(0uarti) = bridge_uart_itf_t(id=0, chunksize=2, rx_int=0, tx_int=0),
+);
 
 # ifdef CONFIG_BRIDGE_UART_DEV
-	bridge(
-		0uart,				// bridge name
-		0,					// id
-		2,					// chunksize
-		(arch.num-ints++),	// rx interrupt
-		(arch.num-ints++),	// tx interrupt
+BRIDGE(0uart) = bridge_t(
+	id = 0,
+	chunksize = 2,
+	rx_int = (arch.num_ints++),
+	tx_int = (arch.num_ints++),
 
-		bridge_uart_dev(
-			3,	// uart name
+	UART(3) = bridge_uart_dev_t(
+		TERM(brdg0) = term_t(
+			iflags = 0x0,
+			oflags = 0x0,
+			lflags = 0x0,
+			tabs = 0,
 
-			term(
-				brdg0,	// term name
-				0x0,	// iflags (none)
-				0x0,	// oflags (none)
-				0x0,	// lflags (none)
-				0,		// tabs
-
-				tty(
-					brdg0	// tty name
-				);
-			);
-		);
-	);
+			TTY(brdg0) = tty_t(),
+		),
+	),
+);
 # endif // CONFIG_BRIDGE_UART_DEV
 
 # ifdef CONFIG_BRIDGE_I2C_ITF
-	avr_i2c_bus(
-		1,		// i2c name
-		0xb8,	// register base
-		0x64,	// PRRO
-		0x80,	// PRR0_PRTWI
-		100,	// clock (100kHz)
-		16,		// address
-		0,		// interrupt
+I2C(1) = avr_i2c_bus_t(
+	regs = 0xb8,
+	prr = 0x64,			// PRRO
+	prr_mask = 0x80,	// PRR0_PRTWI
 
-		bridge_i2c_itf(
-			0i2ci,				// bridge name
-			0,					// id
-			2,					// chunksize
-			(arch.num-ints++),	// rx interrupt
-			(arch.num-ints++)	// tx interrupt
-		);
-	);
+	I2C_BUS(1) = i2c_bus_t(
+		clk_khz = 100,
+		i2c_addr = 16,
+		int_num = 0,
+
+		BRIDGE(0i2ci) = bridge_i2c_itf_t(id=0, chunksize=2, rx_int=arch.num_ints++, tx_int=arch.num_ints++),
+	),
+);
 # endif // CONFIG_BRIDGE_I2C_ITF
 #endif // CONFIG_DRIVER_BRIDGE
 
 #ifdef CONFIG_LOOP_BLOCK
-	loop(
-		0,	// loop name
-		32	// buffer size
-	);
+LOOP(0) = loop_t(buf_size=32);
 #endif // CONFIG_LOOP_BLOCK
 
 #ifdef CONFIG_LOOP_TERM
-	tty_loop(
-		0,		// loop name
-		2,		// term name
-		loop0	// tty name
-	);
+TTY_LOOP(/* loop */ 0, /* term */ 2, /* tty */ loop0);
 #endif // CONFIG_LOOP_TERM
-};
