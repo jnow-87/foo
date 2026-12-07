@@ -1,0 +1,33 @@
+/**
+ * Copyright (C) 2025 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+typedef{
+	string compatible = "";
+
+	int8 i;
+	int8 j = i + 1;
+} type;
+
+
+base = type(i=254);
+
+// error-string: base: node already defined
+// error-string: base: node allocation failed
+base = type(i=1);
+
+v = type(i=1, j=2, k=0);	// error-string: v: undefined attribute k for type type
+v = type(i=1, j=undef.i);	// error-string: undef: undefined reference
+v = undef(i=1);				// error-string: undef: undefined type
+
+v = type(i = 10, i = 20);	// error-string: i: attribute already defined
+v = type(i="foo");			// error-string: incompatible types string and int8
+v = type(i=1 + "f");		// error-string: incompatible types int64 and string
+v = type(i=256, j=0);		// error-string: integer 256 out of int8 range (limit=255)
+v = type(i=256, j=0);		// error-string: integer 256 out of int8 range (limit=255)
+v = type(i=255);			// error-string: integer 256 out of int8 range (limit=255)

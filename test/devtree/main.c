@@ -48,6 +48,18 @@
 		}) \
 	)
 
+#define CHECK_DEV_ARITH(_i8, _i16, _i32, _p) \
+	check_dev_arith( \
+		"arith", \
+		"", \
+		&((dev_arith_payload_t){ \
+			.i8 = _i8, \
+			.i16 = _i16, \
+			.i32 = _i32, \
+			.p = _p, \
+		}) \
+	)
+
 
 /* types */
 typedef struct{
@@ -61,11 +73,19 @@ typedef struct{
 	void *p[3];
 } dev_array_payload_t;
 
+typedef struct{
+	uint8_t i8[5];
+	uint16_t i16[1];
+	uint32_t i32[1];
+	void *p[1];
+} dev_arith_payload_t;
+
 
 /* local/static prototypes */
 static int checks(void);
 static int check_dev_single(char const *name, char const *compatible, dev_single_payload_t *payload);
 static int check_dev_array(char const *name, char const *compatible, dev_array_payload_t *payload);
+static int check_dev_arith(char const *name, char const *compatible, dev_arith_payload_t *payload);
 static int check_memory(char const *name, void *base, uint32_t size);
 
 
@@ -145,6 +165,9 @@ static int checks(void){
 	r |= CHECK_DEV_SINGLE("upd",			"initial",	3,	0x1);
 	r |= CHECK_DEV_SINGLE("update-consumer",	"default",	2,	0x2);
 
+	/* test child relation */
+	// TODO add
+
 	/* test arithmetics */
 	r |= CHECK_DEV_SINGLE("donor-single",		"donation0",						42,	0xbe00);
 	r |= CHECK_DEV_SINGLE("donor-child-single",	"donation1",						1,	0xef);
@@ -156,6 +179,18 @@ static int checks(void){
 	r |= CHECK_DEV_ARRAY("arith-const-array",	DFLT_COMP,		ARRAY(7, 9, 10),	ARRAY("foo", " ", "b", "ar") ,	ARRAY((void*)0xbe00, (void*)0xe0, (void*)0xf));
 	r |= CHECK_DEV_ARRAY("bare-ref-array",		"donation0",	ARRAY(1, 3, 4),		ARRAY("d", "o", "n", "o"),		ARRAY((void*)0x0, (void*)0xbe, (void*)0xef));
 	r |= CHECK_DEV_ARRAY("arith-ref-array",		DFLT_COMP,		ARRAY(1, 4, 2),		ARRAY("ab", "a", "b", "c"),		ARRAY((void*)0xa, (void*)0xa, (void*)0xb));
+
+#pragma GCC diagnostic push
+	// disable -Wparentheses to allow using the exact same expressions as
+	// in the device tree to test if devtree and c precedence rules match
+#pragma GCC diagnostic ignored "-Wparentheses"
+	r |= CHECK_DEV_ARITH(
+		ARRAY(0, (uint8_t)~0x20, 1 + 2 | (2 || 3) * 3 & 4 ^ 1, 0, 0),
+		ARRAY(0),
+		ARRAY(0),
+		ARRAY((void*)~0x20)
+	);
+#pragma GCC diagnostic pop
 
 	return -r;
 }
@@ -194,6 +229,30 @@ static int check_dev_array(char const *name, char const *compatible, dev_array_p
 	r |= TEST_PTR_EQ(pl->p[0], payload->p[0]);
 	r |= TEST_PTR_EQ(pl->p[1], payload->p[1]);
 	r |= TEST_PTR_EQ(pl->p[2], payload->p[2]);
+
+	return r;
+}
+
+static int check_dev_arith(char const *name, char const *compatible, dev_arith_payload_t *payload){
+	int r = 0;
+	dev_arith_payload_t const *pl;
+
+
+	TEST_LOG("test: dev=\"%s\"\n", name);
+	pl = devtree_find_payload(compatible, name);
+	ASSERT_PTR_NEQ(pl, 0x0);
+
+	r |= TEST_INT_EQ(pl->i8[0], payload->i8[0]);
+	r |= TEST_INT_EQ(pl->i8[1], payload->i8[1]);
+	r |= TEST_INT_EQ(pl->i8[2], payload->i8[2]);
+	r |= TEST_INT_EQ(pl->i8[3], payload->i8[3]);
+	r |= TEST_INT_EQ(pl->i8[4], payload->i8[4]);
+
+	r |= TEST_INT_EQ(pl->i16[0], payload->i16[0]);
+
+	r |= TEST_INT_EQ(pl->i32[0], payload->i32[0]);
+
+	r |= TEST_PTR_EQ(pl->p[0], payload->p[0]);
 
 	return r;
 }

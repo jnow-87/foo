@@ -1,0 +1,48 @@
+/**
+ * Copyright (C) 2025 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+// error-string: syntax error, unexpected '}'
+typedef{
+	string compatible = "";
+	int8 i[2];
+
+	// error-string: syntax error, unexpected '\['
+	assert(i[0] == 1, "arrays not supported");
+} type;
+
+typedef{
+	string compatible = "";
+
+	assert(i < 10, "i to large");
+} undef_assert_ref;
+
+// error-string: i: undefined attribute 
+// error-string: v: assertion failed: i to large 
+v = undef_assert_ref();
+
+// error-string: v: undefined attribute i for type undef_assert_ref
+v = undef_assert_ref(i=1);
+
+typedef{
+	string compatible = "";
+
+	int8 i;
+	int8 j;
+
+	assert(i < 5, "i too large");
+	assert(j <= 9 + 1, "j greater 10");
+} dev;
+
+
+base = dev(i=4, j=10);
+
+v = dev(i=10, j=1);				// error-string: v: assertion failed: i too large
+v = dev(i=1, j=11);				// error-string: v: assertion failed: j greater 10
+v = dev(i=base.j, j=1);			// error-string: v: assertion failed: i too large
+v = dev(i=base.i, j=++base.j);	// error-string: base: assertion failed: j greater 10

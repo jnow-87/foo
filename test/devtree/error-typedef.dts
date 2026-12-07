@@ -1,0 +1,63 @@
+/**
+ * Copyright (C) 2025 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+// error-string: compatible: invalid type int8, expecting string
+// error-string: invalid_comp: invalid type definition
+typedef{
+	int8 compatible;
+} invalid_comp;
+
+// error-string: compatible: undefined attribute
+// error-string: missing_comp: invalid type definition
+typedef{
+	int8 i;
+} missing_comp;
+
+typedef{
+	string compatible;
+
+	int8 i;
+	int8 i;	// error-string: i: attribute already defined
+} redef_attr;
+
+// error-string: incompatible array sizes 2 and 1
+typedef{
+	string compatible;
+	int8 arr[2] = [1];
+} array_size_mismatch;
+
+// error-string: integer 257 out of int8 range (limit=255)
+typedef{
+	string compatible;
+	int8 arr[2] = [255, 257];
+} out_of_range;
+
+// error-string: nested arrays are not supported
+// error-string: syntax error, unexpected '}'
+typedef{
+	string compatible;
+	int8 arr[2] = [1, [9]];
+} nested;
+
+// error-string: array elements have to be literals
+// error-string: syntax error, unexpected '}'
+typedef{
+	string compatible;
+	int8 arr[2] = [1, i];
+} array_literal;
+
+typedef{
+	string compatible;
+
+	// error-string: syntax error, unexpected MINUS
+	// error-string: syntax error, unexpected '}'
+	-
+
+	int8 i;
+} syntax_error;
