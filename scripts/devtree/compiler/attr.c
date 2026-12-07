@@ -7,90 +7,43 @@
 
 
 
-#include <sys/compiler.h>
+#include <sys/string.h>
 #include <sys/types.h>
 #include <sys/vector.h>
-#include <stdlib.h>
-#include <attr.h>
 #include <parser.tab.h>
+#include "attr.h"
+#include "expr.h"
 
 
 /* global functions */
-char const *attr_name(attr_type_t type){
-	static char const *names[] = {
-		"unknown",
-		"compatible",
-		"baseaddr",
-		"reg",
-		"int-list",
-		"string",
-		"int",
-		"size",
-		"addr-width",
-		"reg-width",
-		"ncores",
-		"num-ints",
-		"timer-int",
-		"syscall-int",
-		"ipi-int",
-		"timer-cycle-time-us",
-	};
-
-
-	if(type < 0 || type >= sizeof_array(names))
-		return names[0];
-
-	return names[type];
+int attrvec_init(attrvec_t *attrs, size_t type_size, size_t n){
+	return vector_init(attrs, type_size, n);
 }
 
-void *attr_ilist_create(size_t size, vector_t *items){
-	attr_list_t *lst;
+int attrvec_add(attrvec_t *attrs, attr_t *attr, size_t attr_size){
+	if(attrs->dt_size != attr_size)
+		return devtree_parser_error("%s: attribute of invalid type", attr->name);
 
+	if(attrvec_query(attrs, attr->name, true) != 0x0)
+		return devtree_parser_error("%s: attribute already defined", attr->name);
 
-	lst = malloc(sizeof(attr_list_t));
-
-	if(lst == 0x0)
-		goto err;
-
-	lst->type_size = size;
-	lst->items = items;
-
-	return lst;
-
-
-err:
-	devtree_parser_error("intlist allocation failed");
-
-	return 0x0;
-}
-
-vector_t *ilist_create(void){
-	vector_t *v;
-
-
-	v = malloc(sizeof(vector_t));
-
-	if(v == 0x0)
-		goto err_0;
-
-	if(vector_init(v, sizeof(unsigned long int), 16) != 0)
-		goto err_1;
-
-	return v;
-
-
-err_1:
-	free(v);
-
-err_0:
-	devtree_parser_error("intlist allocation failed");
-
-	return 0x0;
-}
-
-int ilist_add(vector_t *lst, unsigned long int v){
-	if(vector_add(lst, &v) != 0)
-		return devtree_parser_error("intlist extension failed");
+	if(vector_add(attrs, attr) != 0)
+		return devtree_parser_error("%s: adding attribute failed", attr->name);
 
 	return 0;
+}
+
+attr_t *attrvec_query(attrvec_t *attrs, char const *name, bool maybe_undef){
+	attr_t *attr;
+
+
+	attrvec_for_each(attrs, attr){
+		if(attr->name != 0x0 && strcmp(attr->name, name) == 0)
+			return attr;
+	}
+
+	if(!maybe_undef)
+		devtree_parser_error("%s: undefined attribute", name);
+
+	return 0x0;
 }
