@@ -12,13 +12,12 @@
 %option noinput
 
 %{
-	#include <parser.tab.h>
 	#include <stdlib.h>
+	#include <parser.tab.h>
 
 
-	/* define YY_USER_ACTION, executed for every token, before excuting its
-	 * action code
-	 */
+	/* macros */
+	// define YY_USER_ACTION, executed for every token, before excuting its action code
 	#define YY_USER_ACTION { \
 		/* update location based on current token */ \
 		devtreelloc.first_line = devtreelloc.last_line = devtree_line; \
@@ -27,12 +26,12 @@
 		devtree_col += devtreeleng; \
 	}
 
-	/* make yyunput available outside of the lexer */
-	static void yyunput(int c, char *buf_ptr);
+	#define INC_LINE { devtree_col = 1; devtree_line++; }
 
-	void devtreeunput(char c){
-		yyunput(c, (yytext_ptr));
-	}
+
+	/* local/static prototypes */
+	// make yyunput available outside of the lexer
+	static void yyunput(int c, char *buf_ptr);
 %}
 
 /* start states */
@@ -48,49 +47,72 @@
 	static unsigned int devtree_line = 1;
 %}
 
-	/* sections */
-"devices"						{ return SEC_DEVICES; }
-"memory"						{ return SEC_MEMORY; }
-"arch"							{ return SEC_ARCH; }
+	/* typedef */
+"typedef"						{ return TYPEDEF; }
 
 	/* node attributes */
-"compatible"					{ return NA_COMPATIBLE; }
-"baseaddr"						{ return NA_BASE_ADDR; }
-"reg"							{ return NA_REG; }
-"addr-width"					{ return NA_ADDR_WIDTH; }
-"reg-width"						{ return NA_REG_WIDTH; }
-"ncores"						{ return NA_NCORES; }
-"num-ints"						{ return NA_INTERRUPTS; }
-"timer-cycle-time-us"			{ return NA_TIMER_CYCLE_TIME_US; }
-"timer-int"						{ return NA_TIMER_INT; }
-"syscall-int"					{ return NA_SYSCALL_INT; }
-"ipi-int"						{ return NA_IPI_INT; }
-"int"							{ return NA_INT; }
-"size"							{ return NA_SIZE; }
+"addr"							{ return NA_ADDR; }
+"int8"							{ return NA_INT8; }
+"int16"							{ return NA_INT16; }
+"int32"							{ return NA_INT32; }
+"int64"							{ return NA_INT64; }
 "string"						{ return NA_STRING; }
 
 	/* asserts */
 "assert"						{ return ASSERT; }
 
+	/* operators */
+=								{ return ASSIGN; }
+==								{ return EQUAL; }
+!=								{ return UNEQUAL; }
+\<								{ return LESSER; }
+>								{ return GREATER; }
+\<<								{ return LEFTSHIFT; }
+>>								{ return RIGHTSHIFT; }
+\+								{ return PLUS; }
+-								{ return MINUS; }
+\*								{ return MULTIPLY; }
+\/								{ return DIVIDE; }
+%								{ return MODULO; }
+&&								{ return LOGAND; }
+\|\|							{ return LOGOR; }
+!								{ return LOGNOT; }
+&								{ return BITAND; }
+\|								{ return BITOR; }
+\^								{ return BITXOR; }
+~								{ return BITNOT; }
+\<=								{ return LESSEREQ; }
+>=								{ return GREATEREQ; }
+\+\+							{ return UNARYPLUS; }
+
+
 	/* comments */
-\/\/.*\r?\n						{ devtree_col = 1; ++devtree_line; }
+\/\/.*\r?\n						{ INC_LINE }
 \/\*							{ BEGIN MULTI_LINE_COMMENT; }
 <MULTI_LINE_COMMENT>\*\/		{ BEGIN INITIAL; }
 <MULTI_LINE_COMMENT>.			{ }
-<MULTI_LINE_COMMENT>\r?\n		{ devtree_col = 1; ++devtree_line; }
+<MULTI_LINE_COMMENT>\r?\n		{ INC_LINE }
 
 	/* identifier */
-[a-zA-Z][a-zA-Z_\-0-9]+			{ devtreelval.str.s = devtreetext; devtreelval.str.len = devtreeleng; return IDFR; }
+[a-zA-Z][a-zA-Z_\-0-9]*			{ return devtree_parser_strcpy(devtreelval.s, devtreetext, devtreeleng, IDFR); }
 
 	/* string */
-\"[^"]*\"						{ devtreelval.str.s = devtreetext + 1; devtreelval.str.len = devtreeleng - 2; return STRING; }
+\"[^"]*\"						{ return devtree_parser_strcpy(devtreelval.s, devtreetext + 1, devtreeleng - 2, STRING); }
 
 	/* integer */
 (0x)?[0-9a-fA-F]+				{ devtreelval.i = strtol(devtreetext, 0x0, 0); return INT; }
 
 	/* general patterns */
-\r?\n							{ devtree_col = 1; ++devtree_line; }
+\r?\n							{ INC_LINE }
 [ \t]							{ }
 
 	/* default */
 .								{ return devtreetext[0]; }
+
+
+%%
+
+
+void devtreeunput(char c){
+	yyunput(c, yytext_ptr);
+}

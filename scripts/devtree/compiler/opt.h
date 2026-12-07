@@ -18,19 +18,12 @@ typedef enum{
 	FMT_MAKE,
 } output_file_type_t;
 
-typedef enum{
-	DT_DEVICES = 0x1,
-	DT_MEMORY = 0x2,
-	DT_ARCH = 0x4,
-	DT_ALL = 0x7
-} devtree_section_t;
-
 typedef struct{
 	char const *ifile_name;
 	char const *ofile_name;
+	char *nodes;
 
 	output_file_type_t ofile_format;
-	devtree_section_t export_sections;
 } opt_t;
 
 

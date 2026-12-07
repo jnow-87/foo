@@ -11,16 +11,21 @@ hostbin-y := dtc
 
 dtc-y := \
 	main.o \
-	options.o \
-	export.o \
-	nodes.o \
+	opt.o \
+	codegen.o \
+	node.o \
+	assert.o \
 	attr.o \
-	asserts.o \
+	type.o \
 	lexer.lex.o \
-	parser.tab.o
+	parser.tab.o \
+	expr.o \
+	strcache.o \
+	array.o
 
 # ensure a rebuild if indirect dependencies are updated
 dtc-y += $(build_tree)/sys/libhost.a
+dtc-yaccflags-y := -Wcounterexamples
 
 # additional dependencies for generated headers
 $(loc_build_tree)/parser.tab.host.o: $(loc_build_tree)/lexer.lex.host.o
@@ -29,9 +34,8 @@ $(loc_build_tree)/main.host.o: $(loc_build_tree)/parser.tab.c
 
 
 hostcppflags-y := \
-	-I$(src_tree) \
 	-I$(src_tree)/include \
-	-I$(loc_src_tree) \
+	-I$(loc_src_tree)/ \
 	-I$(loc_build_tree) \
 	-I/usr/include
 

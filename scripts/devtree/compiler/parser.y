@@ -14,80 +14,67 @@
 
 /* header */
 %{
-	#include <sys/escape.h>
 	#include <stdarg.h>
 	#include <stdio.h>
 	#include <string.h>
-	#include <asserts.h>
+	#include <sys/escape.h>
 	#include <lexer.lex.h>
-	#include <nodes.h>
+	#include "array.h"
+	#include "assert.h"
+	#include "node.h"
+	#include "strcache.h"
+	#include "type.h"
 
 
 	/* macros */
+	// yacc config
 	#define YYDEBUG	1
 
-	// parser error message
+	// parser abort on error
 	#define EABORT(expr){ \
-		if((expr) != 0) \
+		if(expr) \
 			YYERROR; \
 	}
 
+	#define EABORT_VAL(op, type, cmp, tmp_name)({ \
+		type tmp_name = op; \
+		EABORT(tmp_name cmp); \
+		tmp_name; \
+	})
+
 	// helper
-	#define STRALLOC(s, len)({ \
-		void *_s = stralloc(s, len); \
-		EABORT(_s == 0x0); \
-		_s; \
-	})
+	#define TYPE_ALLOC(name, attrs, asserts)		EABORT(type_alloc_clean(name, attrs, asserts) != 0)
+	#define TYPE_LOOKUP(name)						EABORT_VAL(type_lookup(name), type_t *, == 0x0, _type)
+	#define TYPE_ATTR_ADD(type, attr, value)		EABORT(type_attr_add_clean(type, attr, value) != 0)
 
-	#define _CREATE(func, ...)({ \
-		void *_obj = func(__VA_ARGS__); \
-		EABORT(_obj == 0x0); \
-		_obj; \
-	})
+	#define TYPE_ATTR_INIT(attr, name, type, is_array, array_limit) \
+		EABORT(type_attr_init(attr, name, type, is_array, array_limit) != 0)
 
-	#define CREATE(type, ...) \
-		_CREATE(type ## _create, ##__VA_ARGS__)
+	#define TYPE_INSTANTIATE(type_name, node_name, attrs, childs) \
+		EABORT_VAL(type_instantiate_clean(type_name, node_name, attrs, childs), node_t *, == 0x0, _inst)
 
-	#define _VALIDATE(func, ...) \
-		EABORT(func(__VA_ARGS__) != 0)
+	#define NODE_ATTR_ADD(node, name, expr)			EABORT(node_attr_add(node, name, expr) != 0)
+	#define NODE_ATTR_UPDATE(attr_ref, op, expr)	EABORT(node_attr_update(attr_ref.node_p, attr_ref.attr_p, op, expr) != 0)
+	#define NODE_REF(name)							EABORT_VAL(node_ref(name), node_t *, == 0x0, _nref)
 
-	#define VALIDATE(type, ...) \
-		_VALIDATE(type ## _validate, ##__VA_ARGS__)
+	#define ASSERT_ALLOC(expr, msg)					EABORT_VAL(assert_alloc(expr, msg), assert_t *, == 0x0, _ass)
 
-	#define CHILD_ADD(node, child) \
-		EABORT(node_child_add(node, child) != 0)
+	#define EXPR_INIT(expr, op, arg0, arg1)			EABORT_VAL(expr_init(expr, op, arg0, arg1), expr_t *, == 0x0, _eini)
+	#define EXPR_ALLOC(expr)						EABORT_VAL(expr_alloc(expr), expr_t *, == 0x0, _expr)
+	#define EXPR_ARRAY_ADD(arr, el)					EABORT(expr_array_add_clean(arr, el) != 0);
+	#define EXPR_CAST(expr, type)					EABORT(expr_cast(expr, type) != 0)
 
-	#define ATTR_ADD(node, attr, v) \
-		EABORT(node_attr_add(node, attr, v) != 0)
+	#define ATTR_REF(node_ref, attr_name)			EABORT_VAL(attrvec_query(&node_ref->attrs.v, attr_name, false), attr_t *, == 0x0, _aref)
 
-	#define ILIST_ADD(lst, v) \
-		EABORT(ilist_add(lst, v) != 0);
-
-	#define ASSERT_ADD(node, a) \
-		node_assert_add(node, a)
-
-	#define NODE_REF(idfr, type)({ \
-		node_t *_node = node_ref(idfr.s, idfr.len, type); \
-		EABORT(_node == 0x0); \
-		_node; \
-	})
-
-	#define ATTR_REF(node, attr, idx)({ \
-		attr_value_t *_v = node_attr_ref(node, attr, idx); \
-		EABORT(_v == 0x0); \
-		_v; \
-	})
-
-	#define ILIST_REF(node, attr, idx)({ \
-		unsigned long int *_v = node_attr_ilist_ref(node, attr, idx); \
-		EABORT(_v == 0x0); \
-		_v; \
-	})
+	#define STR_ALLOC(s)							EABORT_VAL(str_cache_add(s), char const *, == 0x0, _s)
+	#define ARRAY_ALLOC()							EABORT_VAL(array_alloc(), array_t *, == 0x0, _a)
+	#define ARRAY_CACHE(arr)						EABORT_VAL(array_cache_add(arr), array_t *, == 0x0, _a)
 
 
-	/* local/static variables */
+	/* static variables */
 	static FILE *fp = 0;
 	static char const *dt_script = 0x0;
+	static bool erroneous = false;
 
 
 	/* prototypes */
@@ -96,18 +83,39 @@
 
 	/* local/static prototypes */
 	static int devtreeerror(char const *file, char const *s);
-	static void cleanup(void);
-	static void *stralloc(char const *s, size_t len);
+	static int cleanup(void);
+
+	static int type_alloc_clean(char const *name, type_attrvec_t *attrs, assert_t *asserts);
+	static int type_reset(type_t *type, bool clean);
+	static int type_attr_add_clean(type_t *type, type_attr_t *attr, expr_t *value);
+	static node_t *type_instantiate_clean(char const *type_name, char const *node_name, node_attrvec_t *attrs, node_t *childs);
+
+	static int node_reset(node_t *node, bool clean);
+
+	static expr_t *expr_init(expr_t *expr, expr_op_t op, expr_t *arg0, expr_t *arg1);
+	static int expr_array_add_clean(expr_t *arr, expr_t *expr);
+
+	static int attr_reset(type_attr_t *attr, bool clean);
+
 %}
 
 %code requires{
+	#include <sys/list.h>
 	#include <sys/vector.h>
-	#include <asserts.h>
-	#include <nodes.h>
+	#include "assert.h"
+	#include "attr.h"
+	#include "expr.h"
+	#include "node.h"
+	#include "type.h"
+
+
+	/* macros */
+	#define DEVTREE_STRMAX	64
 
 
 	/* prototypes */
 	int devtree_parser_error(char const *fmt, ...);
+	int devtree_parser_strcpy(char *dst, char const *src, size_t n, int token);
 }
 
 /* parse paramters */
@@ -119,8 +127,9 @@
 	dt_script = file;
 	fp = fopen(file, "r");
 
-	if(fp == 0){
-		fprintf(stderr, "read config file \"%s\" failed \"%s\"\n", file, strerror(errno));
+	if(fp == 0x0){
+		fprintf(stderr, "read device tree script \"%s\" failed \"%s\"\n", file, strerror(errno));
+
 		return 1;
 	}
 
@@ -130,218 +139,234 @@
 
 /* parser union type */
 %union{
-	unsigned long int i;
-	char *sptr;
-	unsigned long int *iptr;
-	attr_value_t *aptr;
-	attr_type_t attr;
+	char const *str_p;
+	node_t *node_p;
+	assert_t *assert_p;
 
 	struct{
-		char *s;
-		size_t len;
-	} str;
+		node_attr_t *attr_p;
+		node_t *node_p;
+	} attr_ref;
 
-	node_t *node;
-	assert_t *assert;
-	vector_t *vec;
+	type_t type;
+	node_t node;
+	type_attr_t attr;
+	expr_t expr;
+	expr_type_t builtin_type;
+	EXPR_INT_T i;
+	char s[DEVTREE_STRMAX];
 }
+
+%destructor { type_reset(&$$, true); } <type>
+%destructor { node_reset(&$$, true); } <node>
+%destructor { attr_reset(&$$, true); } <attr>
+%destructor { expr_reset(&$$); } <expr>
 
 /* terminals */
 // general
 %token <i> INT
-%token <str> STRING
-%token <str> IDFR
+%token <s> STRING
+%token <s> IDFR
 
-// sections
-%token SEC_DEVICES
-%token SEC_MEMORY
-%token SEC_ARCH
+// typedef
+%token TYPEDEF
 
 // node attributes
-%token NA_COMPATIBLE
-%token NA_BASE_ADDR
-%token NA_REG
-%token NA_ADDR_WIDTH
-%token NA_REG_WIDTH
-%token NA_NCORES
-%token NA_INTERRUPTS
-%token NA_TIMER_CYCLE_TIME_US
-%token NA_TIMER_INT
-%token NA_SYSCALL_INT
-%token NA_IPI_INT
-%token NA_INT
-%token NA_SIZE
+%token NA_ADDR
+%token NA_INT8
+%token NA_INT16
+%token NA_INT32
+%token NA_INT64
 %token NA_STRING
+
+// operators
+%token ASSIGN
+%token EQUAL
+%token UNEQUAL
+%token LESSER
+%token GREATER
+%token LEFTSHIFT
+%token RIGHTSHIFT
+%token PLUS
+%token MINUS
+%token MULTIPLY
+%token DIVIDE
+%token MODULO
+%token LOGAND
+%token LOGOR
+%token LOGNOT
+%token BITAND
+%token BITOR
+%token BITXOR
+%token BITNOT
+%token LESSEREQ
+%token GREATEREQ
+%token UNARYPLUS
 
 // asserts
 %token ASSERT
 
 /* non-terminals */
-%type <node> device
-%type <node> dev-body
-%type <node> memory
-%type <node> mem-body
-%type <assert> assert
-%type <attr> dev-attr-int
-%type <attr> dev-attr-str
-%type <attr> dev-attr-int-lst
-%type <attr> dev-attr-reg-lst
-%type <attr> arch-attr-int
-%type <attr> mem-attr-int
-%type <vec> ilist
-%type <vec> opt-int
-%type <i> int
-%type <sptr> string
-%type <iptr> i-ref
-%type <aptr> iattr-ref
-%type <aptr> sattr-ref
-%type <iptr> ilist-ref
-%type <i> attr-inc
+%type <type> type-body
+%type <attr> type-attr
+%type <assert_p> assert
+
+%type <node_p> node
+%type <node> node-args
+
+%type <builtin_type> builtin-type
+
+%type <expr> expression
+%type <expr> logor
+%type <expr> logand
+%type <expr> bitor
+%type <expr> bitxor
+%type <expr> bitand
+%type <expr> equality
+%type <expr> relational
+%type <expr> shift
+%type <expr> additive
+%type <expr> multiplicative
+%type <expr> unary
+%type <expr> value
+
+%type <attr_ref> attr-ref
+%type <expr> array
+%type <expr> array-body
+%type <expr> const
+%type <str_p> string
 
 
 %%
 
 
 /* start */
-start : error													{ cleanup(); YYABORT; }
-	  | section-lst												{ VALIDATE(arch); memory_node_complement(memory_root()); cleanup(); }
-	  ;
+start : devtree											{ if(cleanup() != 0) YYABORT; };
 
 /* sections */
-section-lst : %empty											{ }
-			| section-lst ';'									{ }
-			| section-lst section ';'							{ }
-			;
-
-section : SEC_DEVICES '=' '{' devices-lst '}'					{ }
-		| SEC_MEMORY '=' '{' memory-lst '}'						{ }
-		| SEC_ARCH '=' '{' arch-body '}'						{ }
+devtree : %empty										{ }
+		| error ';'										{ erroneous = true; yyerrok; }
+		| devtree ';'									{ }
+		| devtree typedef ';'							{ }
+		| devtree node ';'								{ list_add_tail(nodes_root()->childs, $2); }
 		;
 
-/* node lists */
-devices-lst : %empty											{ }
-			| devices-lst ';'									{ }
-			| devices-lst device ';'							{ CHILD_ADD(device_root(), $2); }
-			| devices-lst assert ';'							{ ASSERT_ADD(device_root(), $2); }
-			| devices-lst attr-update ';'						{ }
-			;
+/* typedef */
+typedef : TYPEDEF '{' type-body '}' IDFR				{ TYPE_ALLOC(STR_ALLOC($5), &$3.attrs, $3.asserts); }
+		;
 
-memory-lst : %empty												{ }
-		   | memory-lst ';'										{ }
-		   | memory-lst memory ';'								{ CHILD_ADD(memory_root(), $2); }
-		   | memory-lst assert ';'								{ ASSERT_ADD(memory_root(), $2); }
-		   | memory-lst attr-update ';'							{ }
-		   ;
+type-body : %empty										{ type_reset(&$$, false); }
+		  | type-body ';'								{ $$ = $1; }
+		  | type-body assert ';'						{ $$ = $1; list_add_tail($$.asserts, $2); }
+		  | type-body type-attr ';'						{ $$ = $1; TYPE_ATTR_ADD(&$$, &$2, 0x0); }
+		  | type-body type-attr ASSIGN expression ';'	{ $$ = $1; TYPE_ATTR_ADD(&$$, &$2, EXPR_ALLOC(&$4)); }
+		  ;
+
+type-attr : builtin-type IDFR							{ TYPE_ATTR_INIT(&$$, STR_ALLOC($2), $1, false, 0); }
+		  | builtin-type IDFR '[' INT ']'				{ TYPE_ATTR_INIT(&$$, STR_ALLOC($2), $1, true, $4); }
+		  ;
+
+builtin-type : NA_STRING								{ $$ = ET_STRING; }
+			 | NA_ADDR									{ $$ = ET_ADDR; }
+			 | NA_INT8   								{ $$ = ET_INT8; }
+			 | NA_INT16									{ $$ = ET_INT16; }
+			 | NA_INT32									{ $$ = ET_INT32; }
+			 | NA_INT64									{ $$ = ET_INT64; }
+			 ;
+
+assert : ASSERT '(' expression ',' string ')'			{ $$ = ASSERT_ALLOC(EXPR_ALLOC(&$3), $5); };
 
 /* nodes */
-device : IDFR '=' '{' dev-body '}'								{ $$ = $4; $$->name = STRALLOC($1.s, $1.len); VALIDATE(device, $$); };
-memory : IDFR '=' '{' mem-body '}'								{ $$ = $4; $$->name = STRALLOC($1.s, $1.len); VALIDATE(memory, $$); };
+node : IDFR ASSIGN IDFR '(' node-args ')'				{ $$ = TYPE_INSTANTIATE($3, STR_ALLOC($1), &$5.attrs, $5.childs); }
+	 | IDFR ASSIGN IDFR '(' node-args ',' ')'			{ $$ = TYPE_INSTANTIATE($3, STR_ALLOC($1), &$5.attrs, $5.childs); }
+	 ;
 
-/* node bodies */
-dev-body : %empty												{ $$ = CREATE(node, NT_DEVICE); }
-		 | dev-body ';'											{ }
-		 | dev-body assert ';'									{ $$ = $1; ASSERT_ADD($$, $2); }
-		 | dev-body attr-update ';'								{ $$ = $1; }
-		 | dev-body device ';'									{ $$ = $1; CHILD_ADD($$, $2); }
-		 | dev-body dev-attr-int '=' int ';'					{ $$ = $1; ATTR_ADD($$, $2, ATTR_VALUE(i, $4)); }
-		 | dev-body dev-attr-str '=' string ';'					{ $$ = $1; ATTR_ADD($$, $2, ATTR_VALUE(p, $4)); }
-		 | dev-body dev-attr-reg-lst '=' ilist ';'				{ $$ = $1; ATTR_ADD($$, MT_REG_LIST, ATTR_VALUE(lst, CREATE(attr_ilist, 0, $4))); }
-		 | dev-body dev-attr-int-lst '<' int '>' '=' ilist ';'	{ $$ = $1; ATTR_ADD($$, MT_INT_LIST, ATTR_VALUE(lst, CREATE(attr_ilist, $4, $7))); }
-		 ;
-
-mem-body : %empty												{ $$ = CREATE(node, NT_MEMORY); }
-		 | mem-body ';'											{ }
-		 | mem-body assert ';'									{ $$ = $1; ASSERT_ADD($$, $2); }
-		 | mem-body attr-update ';'								{ $$ = $1; }
-		 | mem-body memory ';'									{ $$ = $1; CHILD_ADD($$, $2); }
-		 | mem-body mem-attr-int '=' int ';'					{ $$ = $1; ATTR_ADD($$, $2, ATTR_VALUE(i, $4)); }
-		 ;
-
-arch-body : %empty												{ }
-		  | arch-body ';'										{ }
-		  | arch-body assert ';'								{ ASSERT_ADD(arch_root(), $2); }
-		  | arch-body device ';'								{ CHILD_ADD(arch_root(), $2); }
-		  | arch-body arch-attr-int '=' int ';'					{ ATTR_ADD(arch_root(), $2, ATTR_VALUE(i, $4)); }
+node-args : %empty										{ node_reset(&$$, false); devtreeunput(','); }
+		  | node-args ',' node							{ $$ = $1; list_add_tail($$.childs, $3); }
+		  | node-args ',' IDFR ASSIGN expression		{ $$ = $1; NODE_ATTR_ADD(&$$, STR_ALLOC($3), &$5); }
 		  ;
 
-/* asserts */
-assert : ASSERT '(' string ',' string ')'						{ $$ = CREATE(assert, $3, $5); };
+/* expression */
+expression : logor										{ $$ = $1; };
 
-/* references */
-i-ref : iattr-ref												{ $$ = &$1->i; }
-	  | ilist-ref												{ $$ = $1; }
+logor : logand											{ $$ = $1; }
+	  | logor LOGOR logand								{ EXPR_INIT(&$$, EOP_LOG_OR, &$1, &$3); }
 	  ;
 
-iattr-ref : IDFR '.' dev-attr-int '[' int ']'					{ $$ = ATTR_REF(NODE_REF($1, NT_DEVICE), $3, $5); }
-		  | IDFR '.' mem-attr-int								{ $$ = ATTR_REF(NODE_REF($1, NT_MEMORY), $3, 0); }
-		  | SEC_ARCH '.' arch-attr-int							{ $$ = ATTR_REF(arch_root(), $3, 0); }
-		  ;
-
-sattr-ref : IDFR '.' dev-attr-str '[' int ']'					{ $$ = ATTR_REF(NODE_REF($1, NT_DEVICE), $3, $5); }
-		  | IDFR '.' dev-attr-str								{ $$ = ATTR_REF(NODE_REF($1, NT_DEVICE), $3, 0); }
-		  ;
-
-ilist-ref : IDFR '.' dev-attr-int-lst '[' int ']'				{ $$ = ILIST_REF(NODE_REF($1, NT_DEVICE), $3, $5); }
-		  ;
-
-/* attribute updates */
-attr-update : i-ref '=' int										{ *$1 = $3; }
-			| i-ref '+' '=' int									{ *$1 += $4; }
-			| sattr-ref '=' string								{ $1->p = $3; }
-			| attr-inc											{ }
-			;
-
-attr-inc : i-ref '+' '+'										{ $$ = (*$1)++; }
-		 | '+' '+' i-ref										{ $$ = ++(*$3); }
-		 ;
-
-/* basic types */
-ilist : '[' opt-int ']'											{ $$ = $2; }
-	  | '[' opt-int ',' ']'										{ $$ = $2; }
-	  ;
-
-opt-int : %empty												{ $$ = CREATE(ilist); devtreeunput(','); }
-		| opt-int ',' int										{ $$ = $1; ILIST_ADD($$, $3); }
-		;
-
-int : INT														{ $$ = $1; }
-	| i-ref														{ $$ = *$1; }
-	| int '+' INT												{ $$ = $1 + $3; }
-	| int '+' i-ref												{ $$ = $1 + *$3; }
-	| '(' attr-inc ')'											{ $$ = $2; }
-	;
-
-string : STRING													{ $$ = STRALLOC($1.s, $1.len); }
-	   | sattr-ref												{ $$ = $1->p; }
+logand : bitor											{ $$ = $1; }
+	   | logand LOGAND bitor							{ EXPR_INIT(&$$, EOP_LOG_AND, &$1, &$3); }
 	   ;
 
-/* node attributes */
-dev-attr-int : NA_BASE_ADDR										{ $$ = MT_BASE_ADDR; }
-			 ;
+bitor : bitxor											{ $$ = $1; }
+	  | bitor BITOR bitxor								{ EXPR_INIT(&$$, EOP_BIT_OR, &$1, &$3); }
 
-dev-attr-str : NA_COMPATIBLE									{ $$ = MT_COMPATIBLE; }
-			 | NA_STRING										{ $$ = MT_STRING; }
-			 ;
+bitxor : bitand											{ $$ = $1; }
+	   | bitxor BITXOR bitand							{ EXPR_INIT(&$$, EOP_BIT_XOR, &$1, &$3); }
+	   ;
 
-dev-attr-int-lst : NA_INT										{ $$ = MT_INT_LIST; }
-				 ;
+bitand : equality										{ $$ = $1; }
+	   | bitand BITAND equality							{ EXPR_INIT(&$$, EOP_BIT_AND, &$1, &$3); }
+	   ;
 
-dev-attr-reg-lst : NA_REG										{ $$ = MT_REG_LIST; }
-				 ;
+equality : relational									{ $$ = $1; }
+		 | equality EQUAL relational					{ EXPR_INIT(&$$, EOP_EQUAL, &$1, &$3); }
+		 | equality UNEQUAL relational					{ EXPR_INIT(&$$, EOP_UNEQUAL, &$1, &$3); }
+		 ;
 
-mem-attr-int : NA_BASE_ADDR										{ $$ = MT_BASE_ADDR; }
-			 | NA_SIZE											{ $$ = MT_SIZE; }
-			 ;
+relational : shift										{ $$ = $1; }
+		   | relational LESSER shift					{ EXPR_INIT(&$$, EOP_LESSER, &$1, &$3); }
+		   | relational LESSEREQ shift					{ EXPR_INIT(&$$, EOP_LESSER_EQUAL, &$1, &$3); }
+		   | relational GREATER shift					{ EXPR_INIT(&$$, EOP_GREATER, &$1, &$3); }
+		   | relational GREATEREQ shift					{ EXPR_INIT(&$$, EOP_GREATER_EQUAL, &$1, &$3); }
+		   ;
 
-arch-attr-int : NA_ADDR_WIDTH									{ $$ = MT_ADDR_WIDTH; }
-			  | NA_REG_WIDTH									{ $$ = MT_REG_WIDTH; }
-			  | NA_NCORES										{ $$ = MT_NCORES; }
-			  | NA_INTERRUPTS									{ $$ = MT_NUM_INTS; }
-			  | NA_TIMER_INT									{ $$ = MT_TIMER_INT; }
-			  | NA_SYSCALL_INT									{ $$ = MT_SYSCALL_INT; }
-			  | NA_IPI_INT										{ $$ = MT_IPI_INT; }
-			  | NA_TIMER_CYCLE_TIME_US							{ $$ = MT_TIMER_CYCLE_TIME_US; }
-			  ;
+shift : additive										{ $$ = $1; }
+	  | shift LEFTSHIFT additive						{ EXPR_INIT(&$$, EOP_LEFT_SHIFT, &$1, &$3); }
+	  | shift RIGHTSHIFT additive						{ EXPR_INIT(&$$, EOP_RIGHT_SHIFT, &$1, &$3); }
+	  ;
+
+additive : multiplicative								{ $$ = $1; }
+		 | additive PLUS multiplicative					{ EXPR_INIT(&$$, EOP_ADD, &$1, &$3); }
+		 | additive MINUS multiplicative				{ EXPR_INIT(&$$, EOP_SUBTRACT, &$1, &$3); }
+		 ;
+
+multiplicative : unary									{ $$ = $1; }
+			   | multiplicative MULTIPLY unary			{ EXPR_INIT(&$$, EOP_MULTIPLY, &$1, &$3); }
+			   | multiplicative DIVIDE unary			{ EXPR_INIT(&$$, EOP_DIVIDE, &$1, &$3); }
+			   | multiplicative MODULO unary			{ EXPR_INIT(&$$, EOP_MODULO, &$1, &$3); }
+			   ;
+
+unary : attr-ref UNARYPLUS								{ $$ = EXPR_LITERAL($1.attr_p->value); NODE_ATTR_UPDATE($1, EOP_ADD, &EXPR_INT(64, 1)); }
+	  | UNARYPLUS attr-ref								{ NODE_ATTR_UPDATE($2, EOP_ADD, &EXPR_INT(64, 1)); $$ = EXPR_LITERAL($2.attr_p->value); }
+	  | LOGNOT value									{ EXPR_INIT(&$$, EOP_LOG_NOT, &$2, 0x0); }
+	  | BITNOT value									{ EXPR_INIT(&$$, EOP_BIT_NOT, &$2, 0x0); }
+	  | value											{ $$ = $1; }
+	  ;
+
+value : const											{ $$ = $1; }
+	  | array											{ $$ = EXPR_ARRAY($$.literal.type, ARRAY_CACHE(&($1.literal.array))); }
+	  | attr-ref										{ $$ = EXPR_LITERAL($1.attr_p->value); }
+	  | IDFR											{ $$ = EXPR_REF(STR_ALLOC($1)); }
+	  | '(' expression ')'								{ $$ = $2; }
+	  | '(' builtin-type ')' value						{ $$ = $4; EXPR_CAST(&$$, $2); }
+	  ;
+
+/* values */
+attr-ref : IDFR '.' IDFR								{ $$.node_p = NODE_REF($1); $$.attr_p = (node_attr_t*)ATTR_REF($$.node_p, $3); };
+
+array : '[' array-body ']'								{ $$ = $2; }
+	  | '[' array-body ',' ']'							{ $$ = $2; }
+	  ;
+
+array-body : %empty										{ $$ = EXPR_ARRAY(ET_UNDEF, ARRAY_ALLOC()); devtreeunput(','); }
+		   | array-body ',' expression					{ $$ = $1; EXPR_ARRAY_ADD(&$$, &$3); }
+		   ;
+
+const : INT												{ $$ = EXPR_INT(64, $1); }
+	  | string											{ $$ = EXPR_STR($1); }
+	  ;
+
+string : STRING											{ $$ = STR_ALLOC($1); };
 
 
 %%
@@ -352,12 +377,14 @@ int devtree_parser_error(char const *fmt, ...){
 	va_list lst;
 
 
-	fprintf(stderr, FG("%s", PURPLE) ":" FG("%d:%d", GREEN) " token \"%s\" -- ",
-		dt_script,
-		devtreelloc.first_line,
-		devtreelloc.first_column,
-		devtreetext
-	);
+	if(dt_script != 0x0){
+		fprintf(stderr, FG("%s", PURPLE) ":" FG("%d:%d", GREEN) " token \"%s\" -- ",
+			dt_script,
+			devtreelloc.first_line,
+			devtreelloc.first_column,
+			devtreetext
+		);
+	}
 
 	va_start(lst, fmt);
 	vfprintf(stderr, fmt, lst);
@@ -368,6 +395,22 @@ int devtree_parser_error(char const *fmt, ...){
 	return -1;
 }
 
+int devtree_parser_strcpy(char *dst, char const *src, size_t n, int token){
+	if(n >= DEVTREE_STRMAX){
+		devtree_parser_error("string too long, max=%u", DEVTREE_STRMAX);
+
+		// trigger a parser error
+		// this is not the nicest way to trigger an error since it will cause a syntax
+		// error even though it is not a syntax error and therefor confuse the user
+		return YYSYMBOL_YYEOF;
+	}
+
+	strncpy(dst, src, n);
+	dst[n] = 0;
+
+	return token;
+}
+
 
 /* local functions */
 static int devtreeerror(char const *file, char const *s){
@@ -376,28 +419,135 @@ static int devtreeerror(char const *file, char const *s){
 	return 0;
 }
 
-static void cleanup(void){
+static int cleanup(void){
+	bool r = erroneous;
+
+
 	devtreelex_destroy();
 	fclose(fp);
+
+	dt_script = 0x0;
+	erroneous = false;
+
+	return r ? -1 : 0;
 }
 
-static void *stralloc(char const *s, size_t len){
-	char *x;
+static int type_alloc_clean(char const *name, type_attrvec_t *attrs, assert_t *asserts){
+	if(type_alloc(name, attrs, asserts) != 0)
+		return type_reset(&(type_t){ .attrs = *attrs, .asserts = asserts }, true);
 
+	return 0;
+}
 
-	x = malloc(len + 1);
+static int type_reset(type_t *type, bool clean){
+	if(clean){
+		asserts_free(type->asserts);
+		type_attrvec_reset(&type->attrs);
+	}
 
-	if(x == 0x0)
+	type->attrs = TYPE_ATTRVEC_INITIALISER();
+	type->asserts = 0x0;
+
+	return -1;
+}
+
+static int type_attr_add_clean(type_t *type, type_attr_t *attr, expr_t *value){
+	if(value != 0x0 && type_attr_assign(attr, value) == 0x0)
 		goto err;
 
-	memcpy(x, s, len);
-	x[len] = 0;
+	if(attrvec_add(&type->attrs.v, (attr_t*)attr, sizeof(type_attr_t)) != 0)
+		goto err;
 
-	return x;
+	return 0;
 
 
 err:
-	devtree_parser_error("string allocation failed");
+	if(value)
+		expr_free(value);
 
+	asserts_free(type->asserts);
+	type_attrvec_reset(&type->attrs);
+
+	return -1;
+}
+
+static node_t *type_instantiate_clean(char const *type_name, char const *node_name, node_attrvec_t *attrs, node_t *childs){
+	node_t *node = 0x0;
+	type_t *type;
+
+
+	type = type_lookup(type_name);
+
+	if(type != 0x0)
+		node = type_instantiate(type, node_name, attrs, childs);
+
+	if(node == 0x0){
+		list_for_each(childs, node)
+			node_free(node);
+	}
+
+	node_attrvec_reset(attrs);
+
+	return node;
+}
+
+static int node_reset(node_t *node, bool clean){
+	if(clean)
+		node_attrvec_reset(&node->attrs);
+
+	node->attrs = NODE_ATTRVEC_INITIALISER();
+	node->childs = 0x0;
+
+	return -1;
+}
+
+static expr_t *expr_init(expr_t *expr, expr_op_t op, expr_t *arg0, expr_t *arg1){
+	int r;
+	expr_value_t v;
+
+
+	*expr = EXPR_CALC(op, arg0, arg1);
+
+	r = expr_evaluate(expr, &v, 0x0);
+
+	if(r > 0){
+		*expr = EXPR_CALC(op, expr_alloc(arg0), expr_alloc(arg1));
+
+		if(expr->arg0 == 0x0 || (arg1 != 0x0 && expr->arg1 == 0x0))
+			goto err_1;
+	}
+	else if(r == 0){
+		*expr = EXPR_LITERAL(v);
+	}
+	else
+		goto err_0;
+
+	return expr;
+
+
+err_1:
+	expr_free(arg0);
+	expr_free(arg1);
+
+err_0:
 	return 0x0;
+}
+
+static int expr_array_add_clean(expr_t *arr, expr_t *expr){
+	if(expr_array_add(arr, expr) != 0){
+		expr_reset(arr);
+
+		return -1;
+	}
+
+	return 0;
+}
+
+static int attr_reset(type_attr_t *attr, bool clean){
+	if(clean)
+		expr_free(attr->value);
+
+	memset(attr, 0, sizeof(type_attr_t));
+
+	return -1;
 }
