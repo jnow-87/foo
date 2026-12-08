@@ -53,7 +53,7 @@ static int thread_core(thread_t *this_t);
 static void thread_modify(thread_t *this_t, modifier_t op, void *payload, size_t size);
 static void modify_state(thread_t *this_t, void *state);
 
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 static void ipi_hdlr(void *payload);
 #endif // DEVTREE_ARCH_MULTI_CORE
 
@@ -288,7 +288,7 @@ static int thread_core(thread_t *this_t){
 }
 
 static void thread_modify(thread_t *this_t, modifier_t op, void *payload, size_t size){
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	int core;
 	ipi_data_t *ipi;
 	char blob[sizeof(ipi_data_t) + size];
@@ -297,7 +297,7 @@ static void thread_modify(thread_t *this_t, modifier_t op, void *payload, size_t
 
 	mutex_lock(&sched_mtx);
 
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	/* identify core for current thread */
 	core = thread_core(this_t);
 
@@ -324,7 +324,7 @@ static void modify_state(thread_t *this_t, void *state){
 	thread_transition(this_t, *((thread_state_t*)state));
 }
 
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 static void ipi_hdlr(void *payload){
 	ipi_data_t *p = (ipi_data_t*)payload;
 

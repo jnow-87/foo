@@ -67,7 +67,7 @@ void kprintf(kmsg_t lvl, char const *format, ...){
 
 void kvprintf(kmsg_t lvl, char const *format, va_list lst){
 	FILE fp = FILE_INITIALISER(0x0, 0x0, 0, putc);
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	char pir[8];
 #endif // DEVTREE_ARCH_MULTI_CORE
 
@@ -77,7 +77,7 @@ void kvprintf(kmsg_t lvl, char const *format, va_list lst){
 
 	mutex_lock(&log.mtx);
 
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	if(lvl & KMSG_MULTICORE){
 		snprintf(pir, 8, "[%u] ", PIR);
 		vfprintf(&fp, pir, lst);
