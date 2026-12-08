@@ -85,6 +85,39 @@ TEST(vector_reset){
 	return -r;
 }
 
+TEST(vector_dup){
+	int r = 0;
+	vector_t v,
+			 dup;
+
+
+	/* duplicate an empty vector */
+	v = VECTOR_INITIALISER(sizeof(int));
+
+	r |= TEST_INT_EQ(vector_dup(&dup, &v), 0);
+	r |= TEST_PTR_EQ(dup.buf, 0x0);
+	r |= TEST_PTR_EQ(dup.buf, v.buf);
+	r |= TEST_INT_EQ(dup.capacity, v.capacity);
+	r |= TEST_INT_EQ(dup.size, v.size);
+	r |= TEST_INT_EQ(dup.dt_size, v.dt_size);
+
+	/* duplicate a vector with payload */
+	r |= init(&v);
+
+	r |= TEST_INT_EQ(vector_dup(&dup, &v), 0);
+	r |= TEST_PTR_NEQ(dup.buf, 0x0);
+	r |= TEST_PTR_NEQ(dup.buf, v.buf);
+	r |= TEST_INT_EQ(dup.capacity, v.capacity);
+	r |= TEST_INT_EQ(dup.size, v.size);
+	r |= TEST_INT_EQ(dup.dt_size, v.dt_size);
+
+	/* ensure duplicated vector is independent from the original */
+	r |= TEST_INT_EQ(vector_add(&dup, &(int){ 11 }), 0);
+	r |= TEST_INT_EQ(dup.size, v.size + 1);
+
+	return -r;
+}
+
 TEST(vector_add){
 	int r = 0;
 	vector_t v;
