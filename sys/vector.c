@@ -33,6 +33,21 @@ void vector_reset(vector_t *v){
 	v->size = 0;
 }
 
+int vector_dup(vector_t *dest, vector_t *src){
+	*dest = *src;
+
+	if(src->capacity != 0){
+		dest->buf = sys_malloc(src->capacity * src->dt_size);
+
+		if(dest->buf == 0x0)
+			return -1;
+	}
+
+	memcpy(dest->buf, src->buf, src->size * src->dt_size);
+
+	return 0;
+}
+
 int vector_add(vector_t *v, void *buf){
 	void *t;
 
