@@ -25,7 +25,7 @@ static int rehash(map_t *map);
 
 
 /* global functions */
-void map_free(map_t *map){
+void map_reset(map_t *map){
 	map_entry_t *e;
 
 
