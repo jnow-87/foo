@@ -110,7 +110,7 @@ TEST(map_rehash){
 	// ensure rehash does not reallocate any keys
 	r |= TEST_INT_EQ(stats.kvalloc_called, map.size);
 
-	map_free(&map);
+	map_reset(&map);
 
 	return -r;
 }
