@@ -39,7 +39,7 @@
 
 # define PIR								core_id()
 
-# ifdef DEVTREE_ARCH_MULTI_CORE
+# if DEVTREE_ARCH_MULTI_CORE
 #  define cores_boot()						(arch_kernel_call(cores_boot, 0)())
 # else
 #  define cores_boot()						{}

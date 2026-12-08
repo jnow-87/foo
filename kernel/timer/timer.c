@@ -96,7 +96,7 @@ static void timer_hdlr(int_num_t num, void *payload){
 
 	/* update kernel time */
 	// only the first core must handle the kernel timer
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	if(PIR != 0)
 		return;
 #endif // DEVTREE_ARCH_MULTI_CORE

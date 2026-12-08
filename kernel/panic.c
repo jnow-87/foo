@@ -41,7 +41,7 @@ void kpanic_ext(char const *file, char const *func, unsigned int line, char cons
 	kprintf(KMSG_ANY, FG("\n\nwoops!!", RED) "\t");
 	kvprintf(KMSG_ANY, format, lst);
 
-#ifdef DEVTREE_ARCH_MULTI_CORE
+#if DEVTREE_ARCH_MULTI_CORE
 	kprintf(KMSG_ANY, "%10.10s: %u\n", "core", PIR);
 #endif // DEVTREE_ARCH_MULTI_CORE
 

@@ -146,7 +146,7 @@ static arch_ops_kernel_t const arch_ops_kernel = {
 	.core_sleep = av6m_core_sleep,
 	.core_panic = av6m_core_panic,
 
-# ifdef DEVTREE_ARCH_MULTI_CORE
+# if DEVTREE_ARCH_MULTI_CORE
 	.cores_boot = rp2040_cores_boot,
 # else
 	.cores_boot = 0x0,
@@ -165,7 +165,7 @@ static arch_ops_kernel_t const arch_ops_kernel = {
 	.int_enable = av6m_int_enable,
 	.int_enabled = av6m_int_enabled,
 
-# ifdef DEVTREE_ARCH_MULTI_CORE
+# if DEVTREE_ARCH_MULTI_CORE
 	.ipi_int = rp2040_ipi_int,
 	.ipi_arg = rp2040_ipi_arg,
 # else

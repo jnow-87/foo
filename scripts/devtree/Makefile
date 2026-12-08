@@ -68,3 +68,9 @@ $(call gen_rule_basic, compile_o_c, $(loc_build_tree)/devicetree.host.o,     $(d
 ####
 
 -include $(devtree_make)
+
+ifeq ($(DEVTREE_ARCH_MULTI_CORE),1)
+  # DEVTREE_ARCH_MULTI_CORE needs to be redefined since it is an integer
+  # in the devtree but is needed to be a string for the build system
+  DEVTREE_ARCH_MULTI_CORE := y
+endif
