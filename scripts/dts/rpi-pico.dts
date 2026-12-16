@@ -8,8 +8,11 @@
 
 
 #include <config/config.h>
+#include <arch.dts>
 #include <gpio.dts>
 #include <loop.dts>
+#include <memory.dts>
+#include <names.dts>
 #include <rp2040.dts>
 #include "common/heartbeat.dts"
 #include "common/i2cdemo.dts"
@@ -17,129 +20,111 @@
 #include "common/tty.dts"
 
 
-arch = {
-	addr-width = 32;
-	reg-width = 32;
+arch = arch_t(
+	addr_width = 32,
+	reg_width = 32,
+	ncores = 1,
+	num_ints = 42,
+	timer_int = 15,
+	syscall_int = 11,
+	ipi_int = 21,
+	timer_cycle_time_us = 125000,
 
-	ncores = 1;
+	plt = rp2040_platform_t(
+		crystal_clk_khz = 12000,
+		gpio_funcsel=[
+			2,		// gpio0 (uart0 tx)
+			2,		// gpio1 (uart0 rx)
+			31,		// gpio2 (reset)
+			31,		// gpio3 (reset)
+			5,		// gpio4 (sio)
+			5,		// gpio5 (sio)
+			5,		// gpio6 (sio)
+			5,		// gpio7 (sio)
+			31,		// gpio8 (i2c0)
+			31,		// gpio9 (i2c0)
+			31,		// gpio10 (reset)
+			31,		// gpio11 (reset)
+			31,		// gpio12 (reset)
+			31,		// gpio13 (reset)
+			31,		// gpio14 (reset)
+			5,		// gpio15 (sio)
+			3,		// gpio16 (i2c0)
+			3,		// gpio17 (i2c0)
+			31,		// gpio18 (reset)
+			31,		// gpio19 (reset)
+			31,		// gpio20 (reset)
+			31,		// gpio21 (reset)
+			31,		// gpio22 (reset)
+			31,		// gpio23 (reset)
+			31,		// gpio24 (reset)
+			5,		// gpio25 (sio)
+			31,		// gpio26 (reset)
+			31,		// gpio27 (reset)
+			31,		// gpio28 (reset)
+			31,		// gpio29 (reset)
+		],
+		gpio_v33 = 1,	// 3.3V
 
-	// interrupts
-	num-ints = 42;
-	timer-int = 15;
-	syscall-int = 11;
-	ipi-int = 31;
+		pll_sys = rp2040_pll_t(ref_div=1, post_div1=6, post_div2=2, feedback_div=133),	// system pll (133 MHz)
+		pll_usb = rp2040_pll_t(ref_div=1, post_div1=6, post_div2=4, feedback_div=96),	// usb pll (48 MHz)
+	)
+);
 
-	timer-cycle-time-us = 125000;
+memory = memory_t(
+	base = 0x0,
+	size = 0xffffffff,	// arbitrary value, large enough to cover childs
 
-	rp2040_platform(
-		12000,		// crystal clock [kHz]
+	flash = memory_t(
+		base = 0x10000000,
+		size = 2097152,
 
-		// system pll (133 MHz)
-		rp2040_pll_cfg_t(
-			1,		// reference clock divider
-			6,		// post divider 1
-			2,		// post divider 2
-			133		// feedback divider
+		kernel-flash = memory_t(
+			base = 0x10000000,
+			size = 1048576,
 		),
 
-		// usb pll (48 MHz)
-		rp2040_pll_cfg_t(
-			1,		// reference clock divider
-			6,		// post divider 1
-			4,		// post divider 2
-			96		// feedback divider
+		app-flash = memory_t(
+			base = 0x10100000,
+			size = 1048576,
+		),
+	),
+
+	ram = memory_t(
+		base = 0x20000000,
+		size = 270336,
+
+		kernel-data = memory_t(
+			base = 0x20000000,
+			size = 32768,
 		),
 
-		// gpio function selection
-		int8 = 2;		// gpio0 (uart0 tx)
-		int8 = 2;		// gpio1 (uart0 rx)
-		int8 = 31;		// gpio2 (reset)
-		int8 = 31;		// gpio3 (reset)
-		int8 = 5;		// gpio4 (sio)
-		int8 = 5;		// gpio5 (sio)
-		int8 = 5;		// gpio6 (sio)
-		int8 = 5;		// gpio7 (sio)
-		int8 = 31;		// gpio8 (i2c0)
-		int8 = 31;		// gpio9 (i2c0)
-		int8 = 31;		// gpio10 (reset)
-		int8 = 31;		// gpio11 (reset)
-		int8 = 31;		// gpio12 (reset)
-		int8 = 31;		// gpio13 (reset)
-		int8 = 31;		// gpio14 (reset)
-		int8 = 5;		// gpio15 (sio)
-		int8 = 3;		// gpio16 (i2c0)
-		int8 = 3;		// gpio17 (i2c0)
-		int8 = 31;		// gpio18 (reset)
-		int8 = 31;		// gpio19 (reset)
-		int8 = 31;		// gpio20 (reset)
-		int8 = 31;		// gpio21 (reset)
-		int8 = 31;		// gpio22 (reset)
-		int8 = 31;		// gpio23 (reset)
-		int8 = 31;		// gpio24 (reset)
-		int8 = 5;		// gpio25 (sio)
-		int8 = 31;		// gpio26 (reset)
-		int8 = 31;		// gpio27 (reset)
-		int8 = 31;		// gpio28 (reset)
-		int8 = 31;		// gpio29 (reset)
-		,
-		1				// gpio voltage select (3.3v)
-	);
-};
+		app-data = memory_t(
+			base = 0x20008000,
+			size = 32768,
+		),
 
-memory = {
-	flash = {
-		addr = 0x10000000;
-		size = 2097152;
+		heap = memory_t(
+			base = 0x20010000,
+			size = 204800,
+		),
+	),
+);
 
-		kernel-flash = {
-			addr = 0x10000000;
-			size = 1048576;
-		};
+UART(0) = rp2040_uart_t(
+		regs = 0x40034000,
+		reset_id = 22,
+		int_num = 36,
+		rx_vint = arch.num_ints++,
+		tx_vint = arch.num_ints++,
+		baudrate = 115200,
+		stop = 0,	// 1
+		parity = 0,	// UART_PARITY_NONE
+		csize = 3,	// UART_CS_8
 
-		app-flash = {
-			addr = 0x10100000;
-			size = 1048576;
-		};
-	};
-
-	ram = {
-		addr = 0x20000000;
-		size = 270336;
-
-		kernel-data = {
-			addr = 0x20000000;
-			size = 32768;
-		};
-
-		app-data = {
-			addr = 0x20008000;
-			size = 32768;
-		};
-
-		heap = {
-			addr = 0x20010000;
-			size = 204800;
-		};
-	};
-};
-
-devices = {
-	rp2040_uart(
-		0,			// uart name
-		0x40034000,	// uart0 register base
-		22,			// reset id
-		36,			// interrupt
-		115200,		// baudrate
-		0,			// stop bits (1)
-		0,			// parity (UART_PARITY_NONE)
-		3,			// csize (UART_CS_8)
-
-		tty_user(
-			0,	// term name
-			0	// tty name
-		);
-	);
-
+		TTY_USER(0 /* term name */, 0 /* tty name */),
+);
+#if 0
 #ifdef CONFIG_LOOP_BLOCK
 	loop(
 		0,	// loop name
@@ -223,4 +208,4 @@ devices = {
 		);
 	);
 #endif // CONFIG_DRIVER_I2C
-};
+#endif // 0

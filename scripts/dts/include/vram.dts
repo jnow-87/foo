@@ -11,42 +11,26 @@
 #define VRAM_DTS
 
 
-#include <term.dts>
-#include "../common/tty.dts"
+/* types */
+typedef{
+	string compatible = "vram";
 
+	// vram config (vram_cfg_t)
+	int16 height;
+	int16 width;
 
-/* macros */
-// vram interface
-#define vram(name, width, height, contrast, flags, refresh_ms, ...) \
-	vram ##name = { \
-		compatible = "vram"; \
-		\
-		/* vram config (vram_cfg_t) */ \
-		int16 = height; \
-		int16 = width; \
-		\
-		int8 = contrast; \
-		int8 = flags; \
-		int16 = refresh_ms; \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
+	int8 contrast;
+	int8 flags;
+	int16 refresh_ms;
+} vram_t;
 
-// vram raw device
-#define vram_raw(name) \
-	vramraw ##name = { \
-		compatible = "vram,raw"; \
-	}
+typedef{
+	string compatible = "vram,raw";
+} vram_raw_t;
 
-// vram terminal device
-#define vram_term(name, ...) \
-	vramterm ##name = { \
-		compatible = "vram,term"; \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
+typedef{
+	string compatible = "vram,term";
+} vram_term_t;
 
 
 #endif // VRAM_DTS

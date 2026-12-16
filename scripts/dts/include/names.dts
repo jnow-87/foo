@@ -11,10 +11,31 @@
 #define NAMES_DTS
 
 
+
 /* macros */
-#define display_name(name)		dsp ##name
-#define envsensor_name(name)	env ##name
-#define netdev_name(name)		eth ##name
+#define BRIDGE(name)					brdg ##name
+#define DISPLAY(name)					dsp ##name
+#define EEPROM(name)					eeprom ##name
+#define SENSOR_ENV(name)				env ##name
+#define GPIO(name)						gpio ##name
+#define GPIO_PORT(gpio_name, port_name)	GPIO(gpio_name) ##p ##port_name
+#define GPIO_PIN(gpio_name, pin_name)	GPIO(gpio_name) ##i ##pin_name
+#define HEARTBEAT(name)					hb ##name
+#define I2C(name)						i2c ##name
+#define I2C_BUS(name)					i2cbus ##name
+#define I2C_RAW(name)					i2craw ##name
+#define LOOP(name)						loop ##name
+#define LOOP_TERM(name)					loopterm ##name
+#define LOOP_VRAM(name)					loopvram ##name
+#define NETDEV(name)					eth ##name
+#define PWM(name)						pwm ##name
+#define SPI(name)						spi ##name
+#define TERM(name)						term ##name
+#define TTY(name)						tty ##name
+#define UART(name)						uart ##name
+#define VRAM(name)						vram ##name
+#define VRAM_RAW(name)					vramraw ##name
+#define VRAM_TTY(name)					vramtty ##name
 
 
 #endif // NAMES_DTS

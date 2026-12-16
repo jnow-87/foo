@@ -11,27 +11,22 @@
 #define BME280_DTS
 
 
-#include <names.dts>
+/* types */
+typedef{
+	string compatible = "bme280";
 
+	// bme280 config (dt_data_t)
+	int8 i2c_addr;
 
-/* macros */
-// bme280 device
-#define bme280(name, addr) \
-	envsensor_name(name) = { \
-		compatible = "bme280"; \
-		\
-		/* bme280 config (dt_data_t) */ \
-		int8 = addr; \
-		\
-		/* bme280 config (bme280_cfg_t) */ \
-		int8 = 1;		/* mode (forced) */ \
-		int8 = 0x7;	/* features (all) */ \
-		int8 = 0;		/* standby time (500) */ \
-		int8 = 0;		/* filter (off) */ \
-		int8 = 1;		/* temperature oversampling (1) */ \
-		int8 = 1;		/* pressure oversampling (1) */ \
-		int8 = 1;		/* humidity oversampling (1) */ \
-	}
+	// bme280 config (bme280_cfg_t)
+	int8 mode = 1;				// forced
+	int8 features = 0x7;		// all
+	int8 standby_time = 0;		// 500 us
+	int8 filter = 0;			// off
+	int8 ovsampl_temp = 1;		// 1
+	int8 ovsampl_pres = 1;		// 1
+	int8 ovsampl_hum = 1;		// 1
+} bme280_t;
 
 
 #endif // BME280_DTS

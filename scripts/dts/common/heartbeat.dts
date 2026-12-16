@@ -12,17 +12,11 @@
 
 
 #include <kheartbeat.dts>
+#include <names.dts>
 
 
 /* macros */
-// heartbeat device
-#define heartbeat(name, pin) \
-	kernel_heartbeat( \
-		name, \
-		pin, \
-		0x0505,	/* wave */ \
-		200		/* period [ms] */ \
-	)
+#define KHEARTBEAT(name, pin)	HEARTBEAT(name) = kernel_heartbeat_t(pin=pin, wave=0x0505, period_ms=200)
 
 
 #endif // COMMON_HEARTBEAT_DTS

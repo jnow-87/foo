@@ -17,7 +17,7 @@ typedef{
 
 	addr base;
 	int32 size;
-} memory;
+} memory_t;
 
 
 #endif // MEMORY_DTS

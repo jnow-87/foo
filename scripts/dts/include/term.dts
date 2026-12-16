@@ -11,30 +11,23 @@
 #define TERM_DTS
 
 
-/* macros */
-// terminal interface
-#define term(name, iflags, oflags, lflags, tabs, ...) \
-	term ##name = { \
-		compatible = "terminal"; \
-		\
-		/* terminal config (term_cfg_t) */ \
-		int8 = iflags; \
-		int8 = oflags; \
-		int8 = lflags; \
-		int8 = tabs; \
-		\
-		int16 = 0;	/* lines (set by the driver) */ \
-		int16 = 0;	/* columns (set by the driver) */ \
-		\
-		/* childs */ \
-		__VA_ARGS__ \
-	}
+/* types */
+typedef{
+		string compatible = "terminal";
 
-// terminal device
-#define tty(name) \
-	tty ##name = { \
-		compatible = "terminal,raw"; \
-	}
+		// terminal config (term_cfg_t)
+		int8 iflags;
+		int8 oflags;
+		int8 lflags;
+		int8 tabs;
+
+		int16 lines = 0;	// set by the driver
+		int16 columns = 0;	// set by the driver
+} term_t;
+
+typedef{
+	string compatible = "terminal,raw";
+} tty_t;
 
 
 #endif // TERM_DTS

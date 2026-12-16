@@ -114,9 +114,6 @@ typedef struct{
 			 system_clock_khz,	/**< system clock, set by the platform implementation */
 			 peri_clock_khz;	/**< peripherall clock, set by the platform implementation */
 
-	rp2040_pll_cfg_t pll_sys,
-					 pll_usb;
-
 	uint8_t gpio_funcsel[30];	/**< cf. rp2040_pad_func_t */
 	uint8_t gpio_v33;			/**< 3.3V for gpio pins*/
 } rp2040_platform_cfg_t;

@@ -11,6 +11,7 @@
 #define ARCH_DTS
 
 
+/* types */
 typedef{
 	string compatible = "";
 
@@ -25,7 +26,7 @@ typedef{
 
 	int8 multi_core = (ncores > 1);
 	int8 core_mask = ((0x1 << ncores) - 1);
-} arch;
+} arch_t;
 
 
 #endif // ARCH_DTS

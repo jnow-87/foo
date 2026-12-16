@@ -11,17 +11,15 @@
 #define KERNEL_HEARTBEAT_DTS
 
 
-/* macros */
-// heartbeat device
-#define kernel_heartbeat(name, pin, wave, period_ms) \
-	hb ##name = { \
-		compatible = "kernel,heartbeat"; \
-		\
-		/* heartbeat config (dt_data_t) */ \
-		int8 = pin; \
-		int16 = wave; \
-		int16 = period_ms; \
-	}
+/* types */
+typedef{
+	string compatible = "kernel,heartbeat";
+
+	// heartbeat config (dt_data_t)
+	int8 pin;
+	int16 wave;
+	int16 period_ms;
+} kernel_heartbeat_t;
 
 
 #endif // KERNEL_HEARTBEAT_DTS
