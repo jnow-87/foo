@@ -27,7 +27,7 @@
 }
 
 #define map_for_each(map, el) \
-	for(map_iter_t _it={}; (el=map_iter(map, &_it))!=NULL;)
+	for(map_iter_t it##el={}; (el=map_iter(map, &it##el))!=NULL;)
 
 
 /* types */

@@ -152,13 +152,13 @@ TEST(map_iter){
 	r |= TEST_PTR_NEQ(map_add(&map, "m", ""), 0x0);
 
 	map_for_each(&map, s){
-		first_table_idx = _it.table_idx;
-		first_vector_idx = _it.vector_idx;
+		first_table_idx = its.table_idx;
+		first_vector_idx = its.vector_idx;
 	}
 
 	map_for_each(&map, s){
-		if(_it.table_idx != first_table_idx)	multiple_table_idx = true;
-		if(_it.vector_idx != first_vector_idx)	multiple_vector_idx = true;
+		if(its.table_idx != first_table_idx)	multiple_table_idx = true;
+		if(its.vector_idx != first_vector_idx)	multiple_vector_idx = true;
 
 		seen++;
 	}
