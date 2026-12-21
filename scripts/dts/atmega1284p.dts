@@ -220,7 +220,7 @@ SPI(0) = avr_spi_t(
 #endif // CONFIG_AVR_SPI
 
 #ifdef CONFIG_DRIVER_I2C
-# if !(defined(CONFIG_BRIDGE_I2C_DEV) || defined(CONFIG_BRIDGE_I2C_ITF))
+//# if !(defined(CONFIG_BRIDGE_I2C_DEV) || defined(CONFIG_BRIDGE_I2C_ITF))
 #  if defined(CONFIG_DRIVER_SSD1306) || defined(CONFIG_DRIVER_MCP23017) || defined(CONFIG_DRIVER_BME280)
 #   define I2C_INT_NUM	0
 #  else
@@ -240,7 +240,7 @@ I2C(0) = avr_i2c_bus_t(
 		I2C_DEMO_DEVICES(0 /* i2craw */, 0 /* envsensor */)
 	),
 );
-# endif // CONFIG_BRIDGE_I2C
+//# endif // CONFIG_BRIDGE_I2C
 #endif // CONFIG_DRIVER_I2C
 
 #ifdef CONFIG_DRIVER_ESP8266
