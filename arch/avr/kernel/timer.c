@@ -10,16 +10,11 @@
 #include <arch/arch.h>
 #include <arch/avr/register.h>
 #include <kernel/init.h>
-#include <sys/devtree.h>
+#include <sys/devicetree.h>
 
 
 /* local functions */
 static int init(void){
-	avr_platform_cfg_t const *plt;
-
-
-	plt = (avr_platform_cfg_t*)devtree_find_payload("avr,platform", 0x0);
-
 	/* clear reset flags */
 	mreg_w(MCUSR, 0x0);
 
@@ -30,7 +25,7 @@ static int init(void){
 		:
 		: [reg] "i" (WDTCSR),
 		  [en] "r" ((0x1 << WDTCSR_WDCE) | (0x1 << WDTCSR_WDE)),
-		  [val] "r" ((0x1 << WDTCSR_WDIE) | (plt->watchdog_prescaler << WDTCSR_WDP0))
+		  [val] "r" ((0x1 << WDTCSR_WDIE) | (DEVTREE_PLT_WDT_PRESCALE << WDTCSR_WDP0))
 	);
 
 	return 0;

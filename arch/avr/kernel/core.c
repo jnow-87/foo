@@ -16,7 +16,7 @@
 #include <sys/errno.h>
 #include <sys/register.h>
 #include <sys/compiler.h>
-#include <sys/devtree.h>
+#include <sys/devicetree.h>
 
 
 /* global functions */
@@ -94,13 +94,8 @@ void avr_core_panic(thread_ctx_t const *tc){
 
 /* local functions */
 static int init(void){
-	avr_platform_cfg_t const *plt;
-
-
-	plt = (avr_platform_cfg_t*)devtree_find_payload("avr,platform", 0x0);
-
 	/* set system clock prescaler */
-	mreg_w_sync(CLKPR, plt->system_clock_prescaler, CLKPR_CLKPCE);
+	mreg_w_sync(CLKPR, DEVTREE_PLT_SYS_CLK_PRESCALE, CLKPR_CLKPCE);
 
 	/* set MCUCR[IVSEL], moving interrupt vectors to boot flash if required */
 #if DEVTREE_KERNEL_FLASH_BASE == 0x0

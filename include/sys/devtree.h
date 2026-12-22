@@ -29,8 +29,6 @@ typedef struct devtree_node_t{
 	struct devtree_node_t const * const *childs;
 } devtree_node_t;
 
-// TODO may remove mem and arch payloads, if they can be defined via the types in the device tree
-// TODO check where devtree_arch_payload() was used 'vim /devtree_find(.*,platform' and try to replace macro uses with a static expression
 typedef struct{
 	void *base;
 	uint32_t size;

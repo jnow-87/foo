@@ -15,6 +15,7 @@
 #include <arch/types.h>
 #include <kernel/ipi.h>
 #include <sys/devtree.h>
+#include <sys/devicetree.h>
 #include <sys/types.h>
 
 
@@ -33,8 +34,8 @@
 
 // clocks
 #define RP2040_PLATFORM_CONFIG		((rp2040_platform_cfg_t const*)devtree_find_payload("rp2040,platform", 0x0))
+#define RP2040_REF_CLOCK_HZ			(DEVTREE_PLT_CRYSTAL_CLK_KHZ * 1000)
 #define RP2040_SYSTEM_CLOCK_HZ		(RP2040_PLATFORM_CONFIG->system_clock_khz * 1000)
-#define RP2040_REF_CLOCK_HZ			(RP2040_PLATFORM_CONFIG->crystal_clock_khz * 1000)
 #define RP2040_PERI_CLOCK_HZ		(RP2040_PLATFORM_CONFIG->peri_clock_khz * 1000)
 
 

@@ -22,7 +22,6 @@
 # ifndef BUILD_HOST
 #  include <sys/compiler.h>
 #  include <sys/devicetree.h>
-#  include <sys/devtree.h>
 #  include <sys/syscall.h>
 #  include <sys/thread.h>
 #  include <sys/types.h>
@@ -31,7 +30,7 @@
 
 
 /* macros */
-#define AVR_SYSTEM_CLOCK_HZ	(((avr_platform_cfg_t*)devtree_find_payload("avr,platform", 0x0))->system_clock_hz)
+#define AVR_SYSTEM_CLOCK_HZ	DEVTREE_PLT_SYS_CLK_HZ
 #define AVR_CPU_CLOCK_HZ	AVR_SYSTEM_CLOCK_HZ
 #define AVR_IO_CLOCK_HZ		AVR_SYSTEM_CLOCK_HZ
 #define AVR_ADC_CLOCK_HZ	AVR_SYSTEM_CLOCK_HZ
