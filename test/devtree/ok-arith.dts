@@ -1,0 +1,87 @@
+/**
+ * Copyright (C) 2024 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+/* test arithmetics */
+// single-value devices
+donor-single = dev_single(compatible="donation0", i=42, p=0xbe00);
+
+arith-const-single = dev_single(
+	compatible = "some" + "-" + "arith",
+	i = 1 + 2 + 3,
+	p = 0xb000 | 0xe00 | 0xe0 | 0xf,
+);
+
+bare-ref-single = dev_single(
+	compatible = donor-single.compatible,
+	i = donor-single.i,
+	p = donor-single.p,
+);
+
+arith-ref-single = dev_single(
+	donor-child-single = dev_single(compatible="donation1", i=1, p=0xef),
+
+	compatible = "pre," + donor-single.compatible + "-arith-" + donor-child-single.compatible,
+	i = 1 + donor-single.i + 2 + donor-child-single.i,
+	p = 0x1 + donor-child-single.p + donor-single.i + 0x1,
+);
+
+// array devices
+donor-array = dev_array(compatible="donation0", i=[1, 3, 4], p=[0x0, 0xbe, 0xef], s=["d", "o", "n", "o"]);
+
+arith-const-array = dev_array(
+	i = [ 0x7 ] + [ 0x8 + 0x1 ] + 0xa,
+	p = [ 0xbe00 ] + [ 0xe0 ] + [ 0xf ],
+	s = [ "fo" + "o", " " ] + [ "b" ] + [ "ar" ],
+);
+
+bare-ref-array = dev_array(
+	compatible = donor-array.compatible,
+	i = donor-array.i,
+	p = donor-array.p,
+	s = donor-array.s,
+);
+
+arith-ref-array = dev_array(
+	donor-child-array = dev_array_short(compatible="donation1", i=[4], p=[0xa], s=["a", "b"]),
+
+	p = [ 0xa ] + donor-child-array.p + [ 0xb ],
+	s = [ "ab" ] + donor-child-array.s + [ "c" ],
+	i = [ 1 ] + donor-child-array.i + [ 2 ],
+);
+
+// individual arithmetics
+arith = dev_arith_t(
+	i16 = [
+		!(1 == 1),
+		1 != 1,
+		1 < 1,
+		1 < 2,
+		1 > 1,
+		1 > 2,
+		1 <= 1,
+		1 <= 2,
+		1 >= 2,
+		3 >= 2,
+		1 << 2,
+		0x100 >> 1,
+		1 + 2 * 3,
+		2 - 1,
+		5 / 2,
+		5 % 2,
+		0 || 1 && 1,
+		0xff00 & 0x0f00,
+		0x1010 | 0x0101,
+		(int16)0xf0f0 ^ 0xffff,
+		~(int8)0x20,
+		1 + 2 | (2 || 3) * 3 & 4 ^ 1,
+	],
+	p = [
+		~0x20
+	],
+);

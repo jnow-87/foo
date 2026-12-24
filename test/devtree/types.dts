@@ -1,0 +1,49 @@
+/**
+ * Copyright (C) 2024 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+#ifndef TEST_TYPES_H
+#define TEST_TYPES_H
+
+
+typedef{
+	string compatible = "default";
+	int8 i = 1;
+	addr p = 0x10;
+} dev_single;
+
+typedef{
+	string compatible = "default";
+	int16 i[3] = [ 0, 4, 2 ];
+	string s[4] = [ "f", "o", "o", " " ];
+	addr p[3] = [ 0xdead, 0xbeef, 0x0 ];
+} dev_array;
+
+typedef{
+	string compatible = "default";
+	int16 i[1];
+	string s[2];
+	addr p[1];
+} dev_array_short;
+
+typedef{
+	string compatible = "";
+	int32 i;
+
+	assert(i <= 3, "i wrong");
+} dev_assert;
+
+typedef{
+	string compatible = "";
+
+	int16 i16[22];
+	addr p[1];
+} dev_arith_t;
+
+
+#endif // TEST_TYPES_H

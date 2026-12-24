@@ -1,0 +1,28 @@
+/**
+ * Copyright (C) 2024 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+#include "types.dts"
+
+
+/* test type default attributes */
+// single-value devices
+def-0 = dev_single();
+def-1 = dev_single(compatible="def-1");
+def-2 = dev_single(i=2);
+def-3 = dev_single(p=0x20);
+def-4 = dev_single(compatible="def-4", i=3, p=0x30);
+
+// array devices
+def-5 = dev_array(i=[1, 2, 3]);
+def-6 = dev_array(s=[" ", "b", "a", "r"]);
+def-7 = dev_array(p=[0xbad, 0xe1, 0xf]);
+def-8 = dev_array(compatible="def-8", i=[3, 4, 5], s=["n", "o", "o", "p"], p=[0x1, 0x2, 0x3]);
+
+// trailing comma in node arguments
+trailing-comma = dev_single(i=3,);

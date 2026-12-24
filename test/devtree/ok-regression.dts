@@ -1,0 +1,40 @@
+/**
+ * Copyright (C) 2024 Jan Nowotsch
+ * Author Jan Nowotsch	<jan.nowotsch@gmail.com>
+ *
+ * Released under the terms of the GNU GPL v2.0
+ */
+
+
+
+/* tests that previously triggered segfaults */
+typedef{
+	string compatible = "gpio";
+	int32 in_mask;
+
+	assert(~(in_mask | 0) == 0, "int_mask has to match in_mask and out_mask");
+} reg0_t;
+
+typedef{
+	string compatible = "gpio,port";
+
+	assert(0, "int_mask has to match in_mask and out_mask");
+} reg1_t;
+
+typedef{
+	string compatible = "gpio,port";
+
+	assert(0, "int_mask has to match in_mask and out_mask");
+} reg2_t;
+
+typedef{
+	string compatible = "memory";
+	int8 base;
+} reg3_t;
+
+typedef{
+	string compatible = "";
+	int8 i8[1];
+} reg4_t;
+
+reg4 = reg4_t(i8 = [ !1 ]);

@@ -7,12 +7,12 @@
 
 
 
+// error-string: syntax error, unexpected '\['
 // error-string: syntax error, unexpected '}'
 typedef{
 	string compatible = "";
 	int8 i[2];
 
-	// error-string: syntax error, unexpected '\['
 	assert(i[0] == 1, "arrays not supported");
 } type;
 

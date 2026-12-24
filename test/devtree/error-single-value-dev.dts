@@ -31,3 +31,7 @@ v = type(i=1 + "f");		// error-string: incompatible types int64 and string
 v = type(i=256, j=0);		// error-string: integer 256 out of int8 range (limit=255)
 v = type(i=256, j=0);		// error-string: integer 256 out of int8 range (limit=255)
 v = type(i=255);			// error-string: integer 256 out of int8 range (limit=255)
+
+v = type(i=~(int8)0x1);
+v = type(i=~(int16)0x0);	// error-string: integer 65535 out of int8 range (limit=255)
+v = type(i=(int16)(~0x1));	// error-string: integer 18446744073709551614 out of int16 range (limit=65535)

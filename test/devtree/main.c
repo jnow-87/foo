@@ -48,14 +48,12 @@
 		}) \
 	)
 
-#define CHECK_DEV_ARITH(_i8, _i16, _i32, _p) \
+#define CHECK_DEV_ARITH(_i16, _p) \
 	check_dev_arith( \
 		"arith", \
 		"", \
 		&((dev_arith_payload_t){ \
-			.i8 = _i8, \
 			.i16 = _i16, \
-			.i32 = _i32, \
 			.p = _p, \
 		}) \
 	)
@@ -74,9 +72,7 @@ typedef struct{
 } dev_array_payload_t;
 
 typedef struct{
-	uint8_t i8[5];
-	uint16_t i16[1];
-	uint32_t i32[1];
+	uint16_t i16[22];
 	void *p[1];
 } dev_arith_payload_t;
 
@@ -162,7 +158,7 @@ static int checks(void){
 	r |= CHECK_DEV_SINGLE("trailing-comma",	DFLT_COMP,	3,	DFLT_P);
 
 	/* test attribute updates */
-	r |= CHECK_DEV_SINGLE("upd",			"initial",	3,	0x1);
+	r |= CHECK_DEV_SINGLE("upd",				"initial",	3,	0x1);
 	r |= CHECK_DEV_SINGLE("update-consumer",	"default",	2,	0x2);
 
 	/* test child relation */
@@ -185,9 +181,30 @@ static int checks(void){
 	// in the device tree to test if devtree and c precedence rules match
 #pragma GCC diagnostic ignored "-Wparentheses"
 	r |= CHECK_DEV_ARITH(
-		ARRAY(0, (uint8_t)~0x20, 1 + 2 | (2 || 3) * 3 & 4 ^ 1, 0, 0),
-		ARRAY(0),
-		ARRAY(0),
+		ARRAY(
+			!(1 == 1),
+			1 != 1,
+			1 < 1,
+			1 < 2,
+			1 > 1,
+			1 > 2,
+			1 <= 1,
+			1 <= 2,
+			1 >= 2,
+			3 >= 2,
+			1 << 2,
+			0x100 >> 1,
+			1 + 2 * 3,
+			2 - 1,
+			5 / 2,
+			5 % 2,
+			0 || 1 && 1,
+			0xff00 & 0x0f00,
+			0x1010 | 0x0101,
+			(uint16_t)0xf0f0 ^ 0xffff,
+			(uint8_t)~(uint8_t)0x20,
+			1 + 2 | (2 || 3) * 3 & 4 ^ 1
+		),
 		ARRAY((void*)~0x20)
 	);
 #pragma GCC diagnostic pop
@@ -242,15 +259,10 @@ static int check_dev_arith(char const *name, char const *compatible, dev_arith_p
 	pl = devtree_find_payload(compatible, name);
 	ASSERT_PTR_NEQ(pl, 0x0);
 
-	r |= TEST_INT_EQ(pl->i8[0], payload->i8[0]);
-	r |= TEST_INT_EQ(pl->i8[1], payload->i8[1]);
-	r |= TEST_INT_EQ(pl->i8[2], payload->i8[2]);
-	r |= TEST_INT_EQ(pl->i8[3], payload->i8[3]);
-	r |= TEST_INT_EQ(pl->i8[4], payload->i8[4]);
-
-	r |= TEST_INT_EQ(pl->i16[0], payload->i16[0]);
-
-	r |= TEST_INT_EQ(pl->i32[0], payload->i32[0]);
+	for(size_t i=0; i<sizeof_array(pl->i16); i++){
+		TEST_LOG("compare i16[%zu]\n", i);
+		r |= TEST_INT_EQ(pl->i16[i], payload->i16[i]);
+	}
 
 	r |= TEST_PTR_EQ(pl->p[0], payload->p[0]);
 

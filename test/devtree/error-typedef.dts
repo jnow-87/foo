@@ -61,3 +61,10 @@ typedef{
 
 	int8 i;
 } syntax_error;
+
+// error-string: arch: undefined reference
+// error-string: syntax error, unexpected '}'
+typedef{
+	string compatible;
+	int8 rx_int = arch.num_ints++;
+} no_ref_in_type_t;
